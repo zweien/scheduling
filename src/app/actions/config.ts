@@ -2,7 +2,7 @@
 'use server';
 
 import { requireAdmin, updatePassword as doUpdatePassword } from '@/lib/auth';
-import { getDefaultScheduleDays, isRegistrationEnabled, setDefaultScheduleDays, setRegistrationEnabled } from '@/lib/config';
+import { getDefaultScheduleDays, isRegistrationEnabled, setDefaultScheduleDays, setRegistrationEnabled, setPasswordLoginEnabled } from '@/lib/config';
 import { addWebLog } from '@/lib/logs';
 import { revalidatePath } from 'next/cache';
 
@@ -48,6 +48,19 @@ export async function updateRegistrationEnabledAction(enabled: boolean) {
   const account = await requireAdmin();
   setRegistrationEnabled(enabled);
   await addWebLog('toggle_registration', '用户注册', enabled ? '关闭' : '开启', enabled ? '开启' : '关闭', {
+    username: account.username,
+    role: account.role,
+  });
+  revalidatePath('/dashboard/settings');
+  revalidatePath('/');
+  revalidatePath('/register');
+  return { success: true };
+}
+
+export async function updatePasswordLoginEnabledAction(enabled: boolean) {
+  const account = await requireAdmin();
+  setPasswordLoginEnabled(enabled);
+  await addWebLog('toggle_password_login', '账号密码登录', enabled ? '关闭' : '开启', enabled ? '开启' : '关闭', {
     username: account.username,
     role: account.role,
   });

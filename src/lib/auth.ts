@@ -1,7 +1,7 @@
 // src/lib/auth.ts
 import { redirect } from 'next/navigation';
 import { createAccount, getAccountById, getAccountByUsername, normalizeAccountUsername, updateAccountPassword, verifyAccountPassword } from './accounts';
-import { isRegistrationEnabled } from './config';
+import { isRegistrationEnabled, isPasswordLoginEnabled } from './config';
 import { getSession } from './session';
 import { addWebLog } from './logs';
 import type { Account, AccountRole } from '@/types';
@@ -46,6 +46,10 @@ export async function requireAdmin() {
 }
 
 export async function login(username: string, password: string): Promise<{ success: boolean; error?: string }> {
+  if (!isPasswordLoginEnabled()) {
+    return { success: false, error: '账号密码登录已关闭，请使用钉钉登录' };
+  }
+
   const account = getAccountByUsername(username);
 
   if (!account || !account.is_active || !verifyAccountPassword(account, password)) {
@@ -75,6 +79,11 @@ export async function register(input: {
 }): Promise<{ success: boolean; error?: string }> {
   if (!isRegistrationEnabled()) {
     return { success: false, error: '当前未开放注册' };
+  }
+
+  // 账号密码登录已关闭时，注册出的密码账号无法登录，同步拦截
+  if (!isPasswordLoginEnabled()) {
+    return { success: false, error: '当前仅支持钉钉登录，未开放注册' };
   }
 
   const username = normalizeAccountUsername(input.username);

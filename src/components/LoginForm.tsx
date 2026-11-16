@@ -29,10 +29,17 @@ const highlights = [
 
 interface LoginFormProps {
   registrationEnabled: boolean;
+  passwordLoginEnabled?: boolean;
+  dingtalkEnabled?: boolean;
   initialError?: string | null;
 }
 
-export function LoginForm({ registrationEnabled, initialError }: LoginFormProps) {
+export function LoginForm({
+  registrationEnabled,
+  passwordLoginEnabled = true,
+  dingtalkEnabled = true,
+  initialError,
+}: LoginFormProps) {
   const [error, setError] = useState<string | null>(initialError ?? null);
   const [loading, setLoading] = useState(false);
 
@@ -98,86 +105,111 @@ export function LoginForm({ registrationEnabled, initialError }: LoginFormProps)
                     登录系统
                   </CardTitle>
                   <CardDescription className="text-sm leading-6 text-slate-600">
-                    输入团队访问密码，进入排班控制台。
+                    {passwordLoginEnabled ? '输入团队访问密码，进入排班控制台。' : '通过钉钉授权，进入排班控制台。'}
                   </CardDescription>
                 </div>
               </CardHeader>
 
               <CardContent className="px-6 py-6 sm:px-8 sm:py-7">
-                <form action={handleSubmit} className="space-y-5">
-                  {error && (
-                    <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                {passwordLoginEnabled ? (
+                  <form action={handleSubmit} className="space-y-5">
+                    {error && (
+                      <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                        {error}
+                      </div>
+                    )}
+
+                    <div className="space-y-2.5">
+                      <Label htmlFor="username" className="text-sm font-medium text-slate-800">
+                        用户名
+                      </Label>
+                      <Input
+                        id="username"
+                        name="username"
+                        type="text"
+                        required
+                        placeholder="请输入用户名"
+                        className="h-12 rounded-xl border-slate-200 bg-white text-base shadow-none focus-visible:border-slate-400 focus-visible:ring-slate-200"
+                      />
+                    </div>
+
+                    <div className="space-y-2.5">
+                      <Label htmlFor="password" className="text-sm font-medium text-slate-800">
+                        登录密码
+                      </Label>
+                      <Input
+                        id="password"
+                        name="password"
+                        type="password"
+                        required
+                        placeholder="请输入登录密码"
+                        className="h-12 rounded-xl border-slate-200 bg-white text-base shadow-none focus-visible:border-slate-400 focus-visible:ring-slate-200"
+                      />
+                      <p className="text-xs leading-5 text-slate-500">
+                        升级后的系统默认管理员账号为 `admin`，密码沿用原系统登录密码。
+                      </p>
+                    </div>
+
+                    <Button
+                      type="submit"
+                      className="h-12 w-full rounded-xl bg-slate-950 text-sm font-medium text-white hover:bg-slate-800"
+                      disabled={loading}
+                    >
+                      {loading ? '登录中...' : '登录系统'}
+                    </Button>
+
+                    <div className="flex items-center justify-between text-sm text-slate-600">
+                      <span>还没有账号？</span>
+                      {registrationEnabled ? (
+                        <Link href="/register" className="font-medium text-slate-950 underline-offset-4 hover:underline">
+                          立即注册
+                        </Link>
+                      ) : (
+                        <span className="text-slate-400">当前未开放注册</span>
+                      )}
+                    </div>
+                  </form>
+                ) : (
+                  error && (
+                    <div className="mb-5 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
                       {error}
                     </div>
-                  )}
+                  )
+                )}
 
-                  <div className="space-y-2.5">
-                    <Label htmlFor="username" className="text-sm font-medium text-slate-800">
-                      用户名
-                    </Label>
-                    <Input
-                      id="username"
-                      name="username"
-                      type="text"
-                      required
-                      placeholder="请输入用户名"
-                      className="h-12 rounded-xl border-slate-200 bg-white text-base shadow-none focus-visible:border-slate-400 focus-visible:ring-slate-200"
-                    />
+                {passwordLoginEnabled && dingtalkEnabled ? (
+                  <div className="relative flex items-center py-2">
+                    <div className="flex-grow border-t border-slate-200" />
+                    <span className="mx-4 shrink-0 text-xs text-slate-400">或</span>
+                    <div className="flex-grow border-t border-slate-200" />
                   </div>
+                ) : null}
 
-                  <div className="space-y-2.5">
-                    <Label htmlFor="password" className="text-sm font-medium text-slate-800">
-                      登录密码
-                    </Label>
-                    <Input
-                      id="password"
-                      name="password"
-                      type="password"
-                      required
-                      placeholder="请输入登录密码"
-                      className="h-12 rounded-xl border-slate-200 bg-white text-base shadow-none focus-visible:border-slate-400 focus-visible:ring-slate-200"
-                    />
-                    <p className="text-xs leading-5 text-slate-500">
-                      升级后的系统默认管理员账号为 `admin`，密码沿用原系统登录密码。
-                    </p>
+                {dingtalkEnabled ? (
+                  <form action="/api/auth/dingtalk" method="GET">
+                    <Button
+                      type="submit"
+                      variant={passwordLoginEnabled ? 'outline' : 'default'}
+                      className={
+                        passwordLoginEnabled
+                          ? 'h-12 w-full rounded-xl border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300'
+                          : 'h-12 w-full rounded-xl bg-slate-950 text-sm font-medium text-white hover:bg-slate-800'
+                      }
+                    >
+                      <ScanQrCode className="mr-2 h-4 w-4 text-blue-500" />
+                      {passwordLoginEnabled ? '钉钉扫码登录' : '使用钉钉登录'}
+                    </Button>
+                    {!passwordLoginEnabled ? (
+                      <p className="mt-3 text-center text-xs leading-5 text-slate-500">
+                        请使用钉钉扫码，或在钉钉工作台中打开本应用自动登录。
+                      </p>
+                    ) : null}
+                  </form>
+                ) : !passwordLoginEnabled ? (
+                  <div className="rounded-2xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-700">
+                    当前未开放任何登录方式，请联系管理员在设置中开启账号密码登录或配置钉钉登录。
                   </div>
-
-                  <Button
-                    type="submit"
-                    className="h-12 w-full rounded-xl bg-slate-950 text-sm font-medium text-white hover:bg-slate-800"
-                    disabled={loading}
-                  >
-                    {loading ? '登录中...' : '登录系统'}
-                  </Button>
-
-                  <div className="flex items-center justify-between text-sm text-slate-600">
-                    <span>还没有账号？</span>
-                    {registrationEnabled ? (
-                      <Link href="/register" className="font-medium text-slate-950 underline-offset-4 hover:underline">
-                        立即注册
-                      </Link>
-                    ) : (
-                      <span className="text-slate-400">当前未开放注册</span>
-                    )}
-                  </div>
-                </form>
-
-                <div className="relative flex items-center py-2">
-                  <div className="flex-grow border-t border-slate-200" />
-                  <span className="mx-4 shrink-0 text-xs text-slate-400">或</span>
-                  <div className="flex-grow border-t border-slate-200" />
-                </div>
-
-                <form action="/api/auth/dingtalk" method="GET">
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    className="h-12 w-full rounded-xl border-slate-200 bg-white text-sm font-medium text-slate-700 hover:bg-slate-50 hover:border-slate-300"
-                  >
-                    <ScanQrCode className="mr-2 h-4 w-4 text-blue-500" />
-                    钉钉扫码登录
-                  </Button>
-                </form>
+                ) : null}
               </CardContent>
             </Card>
           </section>

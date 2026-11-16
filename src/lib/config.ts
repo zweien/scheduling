@@ -21,6 +21,15 @@ export function setRegistrationEnabled(enabled: boolean) {
   setConfigValue('registration_enabled', enabled ? 'true' : 'false');
 }
 
+/** 账号密码登录开关；默认开启（未写入配置时视为 true） */
+export function isPasswordLoginEnabled() {
+  return getConfigValue('password_login_enabled') !== 'false';
+}
+
+export function setPasswordLoginEnabled(enabled: boolean) {
+  setConfigValue('password_login_enabled', enabled ? 'true' : 'false');
+}
+
 export function getDefaultScheduleDays() {
   return parseDefaultScheduleDays(getConfigValue('default_schedule_days'));
 }

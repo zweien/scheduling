@@ -1,10 +1,12 @@
 import { getCurrentAccount, requireAuth } from '@/lib/auth';
-import { getDefaultScheduleDays, isRegistrationEnabled } from '@/lib/config';
+import { getDefaultScheduleDays, isRegistrationEnabled, isPasswordLoginEnabled } from '@/lib/config';
+import { isWorkbenchConfigured } from '@/lib/dingtalk';
 import { getConfigOptions } from '@/lib/config-options';
 import { Header } from '@/components/Header';
 import { TokenManager } from '@/components/TokenDialog';
 import { PasswordForm } from '@/components/PasswordDialog';
 import { RegistrationSettings } from '@/components/RegistrationSettings';
+import { PasswordLoginSettings } from '@/components/PasswordLoginSettings';
 import { DefaultScheduleDaysSettings } from '@/components/DefaultScheduleDaysSettings';
 import { ConfigOptionsSection } from '@/components/settings/ConfigOptionsSection';
 import { DefaultLeaderSettings } from '@/components/settings/DefaultLeaderSettings';
@@ -31,6 +33,16 @@ export default async function SettingsPage() {
             </div>
             <TokenManager />
           </section>
+
+          {isAdmin ? (
+            <section className="rounded-2xl border bg-card p-4 sm:p-6">
+              <div className="mb-4">
+                <h2 className="text-xl font-semibold">登录方式</h2>
+                <p className="text-sm text-muted-foreground">控制登录页是否保留账号密码登录入口。</p>
+              </div>
+              <PasswordLoginSettings initialEnabled={isPasswordLoginEnabled()} dingtalkConfigured={isWorkbenchConfigured()} />
+            </section>
+          ) : null}
 
           {isAdmin ? (
             <section className="rounded-2xl border bg-card p-4 sm:p-6">
