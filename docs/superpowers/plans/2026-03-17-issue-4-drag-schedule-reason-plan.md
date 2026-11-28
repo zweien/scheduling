@@ -317,7 +317,7 @@ test('取消后不落库', async ({ page }) => {
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，因为当前拖拽直接落库且没有对话框。
@@ -369,7 +369,7 @@ Expected: FAIL，因为当前拖拽直接落库且没有对话框。
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -405,7 +405,7 @@ await expect(page.locator('[data-calendar-date="2026-03-18"]')).toContainText('�
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，因为月历格尚未渲染 `original_user_id` 对应人员。
@@ -430,7 +430,7 @@ Expected: FAIL，因为月历格尚未渲染 `original_user_id` 对应人员。
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -465,7 +465,7 @@ test('拖拽换班日志显示理由', async ({ page }) => {
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/log-audit.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/log-audit.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，因为日志页当前不显示 `reason`。
@@ -484,7 +484,7 @@ Expected: FAIL，因为日志页当前不显示 `reason`。
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/log-audit.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/log-audit.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -509,7 +509,7 @@ Run:
 
 ```bash
 node --test "tests/db-migrations.test.mjs" "tests/schedule-adjustment-actions.test.mjs"
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" "tests/calendar-move-schedule.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" "tests/calendar-move-schedule.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1
 npm run lint
 ```
 

@@ -50,7 +50,7 @@ await expect(adjustedCell.locator('[data-adjusted-display="avatar"]')).toBeVisib
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，原因是换班日期当前仍固定渲染文本版 `原/现`，不会响应头像模式切换。
@@ -94,7 +94,7 @@ await expect(adjustedCell.locator('[data-adjusted-display="name"]')).toBeVisible
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-mobile-move-mode.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-mobile-move-mode.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，原因是当前没有区分换班日期姓名模式的移动端紧凑布局标记。
@@ -154,7 +154,7 @@ Expected: 看到 `showOriginalAndCurrent` 直接返回固定两行文本块，�
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -200,7 +200,7 @@ git commit -m "feat: 支持换班日期跟随显示模式切换"
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-mobile-move-mode.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-mobile-move-mode.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -210,7 +210,7 @@ Expected: PASS
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" "tests/calendar-mobile-move-mode.spec.ts" "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" "tests/calendar-mobile-move-mode.spec.ts" "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
 npm run lint
 ```
 

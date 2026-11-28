@@ -54,7 +54,7 @@ Expected: PASS
 
 - [ ] **Step 2: 运行定向测试确认失败**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/api-tokens.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/api-tokens.spec.ts" --reporter=line --workers=1`
 Expected: FAIL，当前 token 无账号归属且列表未隔离。
 
 - [ ] **Step 3: 写最小实现**
@@ -71,7 +71,7 @@ Expected: FAIL，当前 token 无账号归属且列表未隔离。
 
 - [ ] **Step 4: 运行定向测试确认通过**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/api-tokens.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/api-tokens.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 ---
@@ -91,7 +91,7 @@ Expected: PASS
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/api-schedules.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/api-schedules.spec.ts" --reporter=line --workers=1`
 Expected: FAIL，普通用户 token 目前仍可写。
 
 - [ ] **Step 3: 写最小实现**
@@ -104,7 +104,7 @@ Expected: FAIL，普通用户 token 目前仍可写。
 
 - [ ] **Step 5: 运行测试确认通过**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/api-schedules.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/api-schedules.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 ### Task 4: 放开并隔离 Token 管理接口
@@ -123,7 +123,7 @@ Expected: PASS
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/api-tokens.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/api-tokens.spec.ts" --reporter=line --workers=1`
 Expected: FAIL，当前接口要求管理员角色。
 
 - [ ] **Step 3: 写最小实现**
@@ -136,7 +136,7 @@ Expected: FAIL，当前接口要求管理员角色。
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/api-tokens.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/api-tokens.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 ---
@@ -165,7 +165,7 @@ Expected: PASS
 
 - [ ] **Step 2: 运行 API 相关 Playwright 回归**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/api-tokens.spec.ts" "tests/api-schedules.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/api-tokens.spec.ts" "tests/api-schedules.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 3: 运行 lint**

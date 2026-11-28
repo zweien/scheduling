@@ -284,7 +284,7 @@ git commit -m "feat: persist duty user order with rollback"
 
 - [ ] **Step 4: 运行定向页面测试**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3003" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/duty-user-management.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3003" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/duty-user-management.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 5: 提交**
@@ -311,7 +311,7 @@ Expected: PASS
 
 - [ ] **Step 2: 运行页面回归测试**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3003" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/duty-user-management.spec.ts" "tests/login-page.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3003" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/duty-user-management.spec.ts" "tests/login-page.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 3: 运行 lint**

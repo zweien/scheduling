@@ -132,7 +132,7 @@ Expected: PASS
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，缺少版本文本
@@ -149,7 +149,7 @@ Expected: FAIL，缺少版本文本
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -185,7 +185,7 @@ Expected: PASS
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/dashboard-sections.spec.ts" "tests/login-page.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/dashboard-sections.spec.ts" "tests/login-page.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS

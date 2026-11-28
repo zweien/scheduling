@@ -25,7 +25,7 @@
 
 - [ ] **Step 2: 运行定向测试确认失败**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/dashboard-sections.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/dashboard-sections.spec.ts" --reporter=line --workers=1`
 Expected: FAIL，按钮当前仍显示“切换为姓名”。
 
 - [ ] **Step 3: 写最小实现**
@@ -44,7 +44,7 @@ Expected: FAIL，按钮当前仍显示“切换为姓名”。
 
 - [ ] **Step 5: 运行相关测试确认通过**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/dashboard-sections.spec.ts" "tests/calendar-mobile-move-mode.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/dashboard-sections.spec.ts" "tests/calendar-mobile-move-mode.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 6: 运行 lint**

@@ -200,7 +200,7 @@ git commit -m "feat(import): 支持月历模板下载与导入动作"
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-template-import.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-template-import.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - FAIL，因为对话框还没有模板类型切换
@@ -215,7 +215,7 @@ Expected:
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-template-import.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-template-import.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - PASS
@@ -242,7 +242,7 @@ git commit -m "feat(import): 导入面板支持模板类型切换"
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-template-import.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-template-import.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - FAIL，说明月历模板还没有真正接通预检/导入链路
@@ -256,7 +256,7 @@ Expected:
 
 - [ ] **Step 4: 运行测试确认通过**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-template-import.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-template-import.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - PASS
@@ -286,7 +286,7 @@ Expected:
 
 - [ ] **Step 2: 运行端到端测试**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-template-import.spec.ts" "tests/schedule-import.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-template-import.spec.ts" "tests/schedule-import.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - PASS

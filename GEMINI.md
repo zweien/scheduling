@@ -32,7 +32,7 @@ npm run build
 npm run start
 ```
 
-Default access: `http://localhost:3000`. Initial admin credentials: `admin` / `123456` (if first-time initialization).
+Default access: `http://localhost:3000`. The first admin account is `admin`; on a fresh development database it uses the legacy default password, while production requires `ADMIN_INITIAL_PASSWORD` (>= 12 chars) and refuses the legacy default.
 
 ## Testing
 

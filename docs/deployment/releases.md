@@ -22,7 +22,8 @@
 
 ```bash
 npm run lint
-SESSION_SECRET=test_secret_for_build_validation_123456789 S_PORT=3018 npm run build
+# 用一次性随机值做构建验证，不要在文档中保存固定值
+SESSION_SECRET=$(openssl rand -hex 32) S_PORT=3018 npm run build
 ```
 
 如本次改动涉及关键业务流程，补跑对应 Playwright 回归。

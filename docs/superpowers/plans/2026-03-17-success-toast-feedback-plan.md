@@ -115,7 +115,7 @@ git commit -m "feat: add success toast message helpers"
 
 - [ ] **Step 3: 运行相关页面回归**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/login-page.spec.ts" "tests/account-permissions.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/login-page.spec.ts" "tests/account-permissions.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 4: 提交**
@@ -147,7 +147,7 @@ git commit -m "feat: add success toasts for auth and settings"
 
 - [ ] **Step 3: 运行值班人员回归**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/duty-users-management.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/duty-users-management.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 4: 提交**
@@ -182,7 +182,7 @@ git commit -m "feat: add success toasts for duty user actions"
 
 - [ ] **Step 3: 运行代表性回归**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-delete-schedule.spec.ts" "tests/calendar-batch-delete.spec.ts" "tests/schedule-import.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-delete-schedule.spec.ts" "tests/calendar-batch-delete.spec.ts" "tests/schedule-import.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 4: 提交**
@@ -201,7 +201,7 @@ git commit -m "feat: add success toasts for schedule actions"
 
 - [ ] **Step 2: 运行账号相关回归**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/account-permissions.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/account-permissions.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 3: 提交**
@@ -235,7 +235,7 @@ Expected: PASS
 
 - [ ] **Step 2: 运行关键页面回归**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/login-page.spec.ts" "tests/account-permissions.spec.ts" "tests/duty-users-management.spec.ts" "tests/calendar-batch-delete.spec.ts" "tests/calendar-delete-schedule.spec.ts" "tests/schedule-import.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3004" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/login-page.spec.ts" "tests/account-permissions.spec.ts" "tests/duty-users-management.spec.ts" "tests/calendar-batch-delete.spec.ts" "tests/calendar-delete-schedule.spec.ts" "tests/schedule-import.spec.ts" --reporter=line --workers=1`
 Expected: PASS
 
 - [ ] **Step 3: 运行 lint**

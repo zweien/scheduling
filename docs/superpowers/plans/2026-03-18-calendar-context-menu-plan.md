@@ -180,7 +180,7 @@ test('右键已有排班日期显示替换、移动、删除', async ({ page }) 
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-context-menu.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-context-menu.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，原因是当前没有自定义右键菜单。
@@ -207,7 +207,7 @@ Expected: FAIL，原因是当前没有自定义右键菜单。
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-context-menu.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-context-menu.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -248,7 +248,7 @@ test('右键空日期选择自动排班后打开对话框并带默认值', async
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-context-menu.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-context-menu.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，原因是当前还没有自动排班弹窗。
@@ -271,7 +271,7 @@ Expected: FAIL，原因是当前还没有自动排班弹窗。
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-context-menu.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-context-menu.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -323,7 +323,7 @@ await expect(page.getByText('自动排班')).toBeVisible();
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-context-menu.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-context-menu.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，原因是自动排班动作和日志还未真正接通。
@@ -343,7 +343,7 @@ Run:
 
 ```bash
 node --test "tests/auto-schedule-from-date.test.mjs"
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-context-menu.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-context-menu.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -353,7 +353,7 @@ Expected: PASS
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-context-menu.spec.ts" "tests/calendar-drag-adjustment-reason.spec.ts" "tests/calendar-mobile-move-mode.spec.ts" "tests/dashboard-sections.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-context-menu.spec.ts" "tests/calendar-drag-adjustment-reason.spec.ts" "tests/calendar-mobile-move-mode.spec.ts" "tests/dashboard-sections.spec.ts" "tests/log-audit.spec.ts" --reporter=line --workers=1
 npm run lint
 ```
 

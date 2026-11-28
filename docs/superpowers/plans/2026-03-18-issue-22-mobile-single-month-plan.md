@@ -60,7 +60,7 @@ test('移动端月历仅显示单月并可切换月份', async ({ page }) => {
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-mobile-move-mode.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-mobile-move-mode.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: FAIL，原因是当前移动端仍然渲染两个月份标题，且没有明确的上月/下月按钮。
@@ -94,7 +94,7 @@ await expect(monthHeadings).toHaveCount(2);
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: 初次失败或尚未能稳定断言月份标题数量，促使实现提供清晰结构。
@@ -178,7 +178,7 @@ window.matchMedia('(max-width: 639px)')
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-mobile-move-mode.spec.ts" "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-mobile-move-mode.spec.ts" "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS
@@ -203,7 +203,7 @@ git commit -m "feat(calendar): 支持移动端单月视图"
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" "tests/calendar-mobile-move-mode.spec.ts" "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/calendar-drag-adjustment-reason.spec.ts" "tests/calendar-mobile-move-mode.spec.ts" "tests/dashboard-sections.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS

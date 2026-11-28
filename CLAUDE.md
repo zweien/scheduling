@@ -66,7 +66,7 @@ src/
 
 ### 认证流程
 
-- 简单密码模式，所有人共享一个密码（默认 `123456`）
+- 密码登录模式，账号各自持有密码；生产环境首个管理员密码由 `ADMIN_INITIAL_PASSWORD` 提供（开发/测试沿用数据库初始密码）
 - `src/lib/auth.ts` 提供认证函数
 - `src/app/dashboard/layout.tsx` 检查登录状态，未登录重定向到首页
 - Session 密码可配置环境变量 `SESSION_SECRET`

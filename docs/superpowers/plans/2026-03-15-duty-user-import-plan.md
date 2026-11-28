@@ -282,7 +282,7 @@ Expected: PASS
 Run:
 
 ```bash
-PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 PLAYWRIGHT_USERNAME=admin PLAYWRIGHT_PASSWORD=idrl123456 npx playwright test "tests/duty-users-import.spec.ts" "tests/duty-users-management.spec.ts" --reporter=line --workers=1
+PLAYWRIGHT_BASE_URL=http://127.0.0.1:3000 PLAYWRIGHT_USERNAME=admin PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/duty-users-import.spec.ts" "tests/duty-users-management.spec.ts" --reporter=line --workers=1
 ```
 
 Expected: PASS

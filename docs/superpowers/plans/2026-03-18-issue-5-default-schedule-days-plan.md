@@ -201,7 +201,7 @@ git commit -m "feat(config): 增加默认排班天数设置动作"
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - FAIL，因为页面还没有该设置项
@@ -220,7 +220,7 @@ Expected:
 
 - [ ] **Step 4: 运行 Playwright 确认通过**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - PASS
@@ -250,7 +250,7 @@ git commit -m "feat(settings): 增加默认排班天数配置入口"
 
 - [ ] **Step 2: 运行测试确认失败**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - FAIL，因为生成面板仍显示启用人员数
@@ -264,7 +264,7 @@ Expected:
 
 - [ ] **Step 4: 运行 Playwright 确认通过**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - PASS
@@ -294,7 +294,7 @@ Expected:
 
 - [ ] **Step 2: 运行端到端测试**
 
-Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="idrl123456" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
+Run: `PLAYWRIGHT_BASE_URL="http://127.0.0.1:3000" PLAYWRIGHT_PASSWORD="$PLAYWRIGHT_PASSWORD" npx playwright test "tests/default-schedule-days.spec.ts" --reporter=line --workers=1`
 
 Expected:
 - PASS

@@ -28,8 +28,22 @@ test('allows fallback when NODE_ENV is not production', async () => {
 test('returns configured secret when provided', async () => {
   const { resolveSessionPassword } = await loadConfigModule();
 
+  const longSecret = 'a'.repeat(32);
   assert.equal(
-    resolveSessionPassword({ NODE_ENV: 'production', SESSION_SECRET: 'secret-value' }),
-    'secret-value'
+    resolveSessionPassword({ NODE_ENV: 'production', SESSION_SECRET: longSecret }),
+    longSecret
+  );
+});
+
+test('production rejects placeholder fallback and short secrets', async () => {
+  const { resolveSessionPassword } = await loadConfigModule();
+
+  assert.throws(
+    () => resolveSessionPassword({ NODE_ENV: 'production', SESSION_SECRET: 'complex_password_at_least_32_characters_long_for_security' }),
+    /开发环境默认值/
+  );
+  assert.throws(
+    () => resolveSessionPassword({ NODE_ENV: 'production', SESSION_SECRET: 'short-secret' }),
+    /32 个字符/
   );
 });
