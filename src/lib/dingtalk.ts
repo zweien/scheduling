@@ -26,7 +26,18 @@ export function generateState(): string {
   return crypto.randomBytes(16).toString('hex');
 }
 
+// 外呼钉钉的统一超时：此前四个 fetch 都不带 AbortSignal，一次提供商挂起
+// 会占住请求直至运行时默认超时。
+const PROVIDER_TIMEOUT_MS = 10_000;
+
 export function buildAppUrl(request: NextRequest, path: string): string {
+  // 配置了 APP_BASE_URL 时以它为准：redirect_uri 等绝对 URL 不再依赖
+  // 客户端可伪造的 Host/X-Forwarded-Host 头。
+  const configuredBase = process.env.APP_BASE_URL?.trim();
+  if (configuredBase) {
+    return `${configuredBase.replace(/\/$/, '')}${path}`;
+  }
+
   const forwardedHost = request.headers.get('x-forwarded-host');
   const forwardedProto = request.headers.get('x-forwarded-proto') ?? 'https';
   const host = forwardedHost ?? request.headers.get('host') ?? new URL(request.url).host;
@@ -61,6 +72,7 @@ export async function getUserAccessToken(authCode: string): Promise<UserAccessTo
       code: authCode,
       grantType: 'authorization_code',
     }),
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -89,6 +101,7 @@ export async function getDingtalkUserInfo(accessToken: string): Promise<Dingtalk
     headers: {
       'x-acs-dingtalk-access-token': accessToken,
     },
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
 
   if (!response.ok) {
@@ -111,6 +124,9 @@ export async function getDingtalkUserInfo(accessToken: string): Promise<Dingtalk
 // access_token 有效期 7200s，进程内缓存，避免频繁调用触发限流。
 
 let appTokenCache: { token: string; expiresAt: number } | null = null;
+// 单飞：并发的缓存未命中此前会各自发一次含 appSecret 的请求；
+// 提供商拒绝期间每个请求都会重发。
+let appTokenInFlight: Promise<AppAccessTokenResponse> | null = null;
 
 export async function getAppAccessToken(): Promise<AppAccessTokenResponse> {
   const now = Date.now();
@@ -118,24 +134,37 @@ export async function getAppAccessToken(): Promise<AppAccessTokenResponse> {
     return { accessToken: appTokenCache.token, expireIn: Math.floor((appTokenCache.expiresAt - now) / 1000) };
   }
 
-  const response = await fetch(DINGTALK_APP_TOKEN_URL, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      appKey: getClientId(),
-      appSecret: getClientSecret(),
-    }),
-  });
-
-  if (!response.ok) {
-    const text = await response.text();
-    throw new Error(`Failed to get dingtalk app access token: ${response.status} ${text}`);
+  if (appTokenInFlight) {
+    return appTokenInFlight;
   }
 
-  const token = parseAppAccessToken(await response.json());
-  // 提前 5 分钟过期，避免边界失效
-  appTokenCache = { token: token.accessToken, expiresAt: now + Math.max(token.expireIn - 300, 60) * 1000 };
-  return token;
+  appTokenInFlight = (async () => {
+    const response = await fetch(DINGTALK_APP_TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        appKey: getClientId(),
+        appSecret: getClientSecret(),
+      }),
+      signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
+    });
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(`Failed to get dingtalk app access token: ${response.status} ${text}`);
+    }
+
+    const token = parseAppAccessToken(await response.json());
+    // 提前 5 分钟过期，避免边界失效
+    appTokenCache = { token: token.accessToken, expiresAt: Date.now() + Math.max(token.expireIn - 300, 60) * 1000 };
+    return token;
+  })();
+
+  try {
+    return await appTokenInFlight;
+  } finally {
+    appTokenInFlight = null;
+  }
 }
 
 /** 免登码 → 用户身份（userid / unionid / 姓名） */
@@ -146,6 +175,7 @@ export async function getLoginFreeUser(authCode: string): Promise<DingtalkLoginF
     method: 'POST',
     headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=utf-8' },
     body: new URLSearchParams({ code: authCode }).toString(),
+    signal: AbortSignal.timeout(PROVIDER_TIMEOUT_MS),
   });
 
   if (!response.ok) {

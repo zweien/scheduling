@@ -95,9 +95,13 @@ function buildLogQuery(filters: LogFilters = {}) {
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  const limitClause = typeof filters.limit === 'number' ? 'LIMIT ?' : '';
-  if (typeof filters.limit === 'number') {
-    params.push(filters.limit);
+  // LIMIT 只接受非负整数：此前任何数值都会被绑定（-1 即无上限），
+  // 非数值则整体省略 LIMIT 子句。
+  const limitClause = typeof filters.limit === 'number' && Number.isInteger(filters.limit) && filters.limit >= 0
+    ? 'LIMIT ?'
+    : '';
+  if (limitClause) {
+    params.push(filters.limit as number);
   }
 
   return {
@@ -114,11 +118,15 @@ function buildLogQuery(filters: LogFilters = {}) {
 
 function escapeCsv(value: string | null) {
   const raw = value ?? '';
-  if (raw.includes('"') || raw.includes(',') || raw.includes('\n')) {
-    return `"${raw.replaceAll('"', '""')}"`;
+  // 公式前缀中和：电子表格会把以 =、+、@ 或公式形 - 开头的单元格当公式求值
+  // （CSV 注入）。ip_address（客户端可伪造的 X-Forwarded-For 首元素）与
+  // operator_username（自助注册用户名）都可能携带攻击者选择的文本。
+  const safe = /^[=+@]|^-[0-9+=@]/.test(raw) ? `'${raw}` : raw;
+  if (safe.includes('"') || safe.includes(',') || safe.includes('\n')) {
+    return `"${safe.replaceAll('"', '""')}"`;
   }
 
-  return raw;
+  return safe;
 }
 
 export function addLog(

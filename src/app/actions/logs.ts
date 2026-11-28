@@ -6,7 +6,13 @@ import { exportLogsAsCsv, exportLogsAsJson, getLogs, listLogOperators, type LogF
 
 export async function getLogList(filters: LogFilters = {}) {
   await requireAuth();
-  return getLogs({ limit: 100, ...filters });
+  const { limit: requestedLimit, ...rest } = filters;
+  // 钳制页大小：调用方传参在默认值之后展开，可把 100 覆盖为任意值
+  // （limit -1 会返回整张表）。
+  const limit = Number.isInteger(requestedLimit) && (requestedLimit as number) > 0
+    ? Math.min(requestedLimit as number, 100)
+    : 100;
+  return getLogs({ ...rest, limit });
 }
 
 export async function getLogOperators() {

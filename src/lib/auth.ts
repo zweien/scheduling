@@ -1,10 +1,16 @@
 // src/lib/auth.ts
+import { randomBytes } from 'crypto';
 import { redirect } from 'next/navigation';
 import { createAccount, getAccountById, getAccountByUsername, normalizeAccountUsername, updateAccountPassword, verifyAccountPassword } from './accounts';
 import { isRegistrationEnabled, isPasswordLoginEnabled } from './config';
 import { getSession } from './session';
 import { addWebLog } from './logs';
+import { hashPassword, verifyPassword } from './password';
 import type { Account, AccountRole } from '@/types';
+
+// 缺失/停用账号也执行一次 scrypt 校验，使登录耗时与账号是否存在无关
+// （响应时间此前能区分用户名是否为活跃账号）。
+const DUMMY_PASSWORD_HASH = hashPassword(randomBytes(32).toString('hex'));
 
 export async function checkAuth(): Promise<boolean> {
   const session = await getSession();
@@ -53,6 +59,8 @@ export async function login(username: string, password: string): Promise<{ succe
   const account = getAccountByUsername(username);
 
   if (!account || !account.is_active || !verifyAccountPassword(account, password)) {
+    // 恒时失败的错误路径：无论用户名是否存在，都执行一次 KDF。
+    verifyPassword(password, DUMMY_PASSWORD_HASH);
     return { success: false, error: '用户名或密码错误' };
   }
 
@@ -124,10 +132,20 @@ export async function register(input: {
 
 export async function logout(): Promise<void> {
   const session = await getSession();
-  await addWebLog('logout', `账号: ${session.username ?? '未知'}`, undefined, '用户退出', {
-    username: session.username ?? null,
-    role: session.role ?? null,
-  });
+
+  // 只为已识别的活跃账号写审计行：logout 此前无守卫，匿名 POST 可向
+  // 审计日志批量插入记录（文本进入 IP 列，逐行把真实记录挤出默认视图）。
+  const account = session.isLoggedIn === true && typeof session.accountId === 'number'
+    ? getAccountById(session.accountId)
+    : undefined;
+
+  if (account?.is_active) {
+    await addWebLog('logout', `账号: ${account.username}`, undefined, '用户退出', {
+      username: account.username,
+      role: account.role,
+    });
+  }
+
   session.destroy();
 }
 

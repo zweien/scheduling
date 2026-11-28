@@ -38,6 +38,14 @@ export async function withApiRequestLog<TContext = null>(
     : (null as TContext);
 
   const response = await handler(context);
+
+  // 未解析到主体的请求（匿名探测，一律 401）不落审计行：此前每个匿名
+  // 请求都会永久写入一行，文本无长度上限且无保留策略，日志表可被无
+  // 凭据地无限增长。
+  if (context === null || context === undefined) {
+    return response;
+  }
+
   const actor = options.getActor
     ? await options.getActor(context)
     : null;

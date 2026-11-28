@@ -13,7 +13,7 @@ export function buildApiRequestLogPayload(input: ApiRequestLogPayloadInput) {
 
   return {
     action: 'api_request' as const,
-    target: `${input.method.toUpperCase()} ${input.path} ${status}`,
+    target: `${input.method.toUpperCase()} ${input.path.slice(0, 256)} ${status}`,
     oldValue: undefined,
     newValue: summary,
   };
