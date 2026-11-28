@@ -11,6 +11,15 @@ on:
         required: true
         type: string
 
+# 只 checkout 代码：job 不需要任何额外 token 权限
+permissions:
+  contents: read
+
+# 同一时间只允许一个部署在 VPS 上执行，避免 pm2 kill/start 互相踩踏
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
 jobs:
   deploy:
     runs-on: ubuntu-latest
@@ -19,7 +28,7 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v5
+        uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
 
       - name: Validate deployment tag
         run: |
@@ -27,26 +36,41 @@ jobs:
             echo "DEPLOY_TAG is empty"
             exit 1
           fi
+          # 锚定的发布格式校验：该值此前会原样拼进远端 shell 脚本
+          if ! echo "${DEPLOY_TAG}" | grep -qE '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "DEPLOY_TAG must match vX.Y.Z, got: ${DEPLOY_TAG}"
+            exit 1
+          fi
 
       - name: Deploy application
-        uses: appleboy/ssh-action@v1
+        uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1
         with:
           host: ${{ secrets.VPS_HOST }}
           username: ${{ secrets.VPS_USER }}
           key: ${{ secrets.VPS_SSH_KEY }}
           port: ${{ secrets.VPS_PORT }}
           command_timeout: 30m
+          # 标签作为数据传给远端脚本，而不是拼接进脚本文本
+          envs: DEPLOY_TAG
           script: |
             set -euo pipefail
             cd "${{ secrets.VPS_APP_DIR }}"
+            # 运行时低于受支持主版本时先失败：此时服务尚未被 pm2 kill 停掉
+            installed_major="$(node -p 'process.versions.node.split(".")[0]')"
+            if [ "${installed_major}" -lt 24 ]; then
+              echo "Node.js major ${installed_major} is unsupported; upgrade the runtime (bash scripts/deploy/init-vps.sh) before deploying"
+              exit 1
+            fi
             # 清理可能冲突的本地 tags（删除所有 v1.x.x 标签）
             git tag -l | grep -E '^v1\.[0-9]+\.[0-9]+' | xargs git tag -d 2>/dev/null || true
             # 强制同步远程 tags（允许覆盖）
             git fetch --all --tags --prune --force
             # 删除可能存在的旧分支，避免 checkout 冲突
             git branch -D release-deploy 2>/dev/null || true
-            git checkout "tags/${{ env.DEPLOY_TAG }}" -B release-deploy
-            npm ci --include=dev
+            git checkout "tags/${DEPLOY_TAG}" -B release-deploy
+            # better-sqlite3 原生驱动从 lockfile 校验过的源码编译，
+            # 不走未校验的 prebuild 下载（需要 init-vps.sh 装好的编译工具链）
+            npm_config_build_from_source=true npm ci --include=dev
             set -a
             source ./.env.production
             set +a

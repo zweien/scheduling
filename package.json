@@ -1,6 +1,9 @@
 {
   "name": "scheduling",
   "version": "1.15.2",
+  "engines": {
+    "node": ">=24"
+  },
   "private": true,
   "scripts": {
     "dev": "next dev",

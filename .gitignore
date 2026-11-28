@@ -51,6 +51,10 @@ data/*.db-journal
 data/*.db-shm
 data/*.db-wal
 
+# 生产密钥与运行日志（此前仅 .env* 之外的部分变体被忽略）
+.env.production
+logs/
+
 # test artifacts
 .playwright-mcp/
 test-results/
