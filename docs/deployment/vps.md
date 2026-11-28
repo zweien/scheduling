@@ -138,22 +138,52 @@ workflow 会部署这个 tag 对应的代码版本。
 
 ## Nginx 配置示例
 
+必须启用 HTTPS：登录口令、会话 Cookie 与 Bearer token 都通过该入口传输，
+且应用的会话 Cookie 带 `Secure` 属性——纯 HTTP 部署下浏览器根本不会回传。
+80 端口只做跳转；证书可用 certbot 签发。
+
 ```nginx
 server {
     listen 80;
     server_name your-domain.example.com;
 
+    # 全部跳转到 HTTPS
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name your-domain.example.com;
+
+    ssl_certificate     /etc/letsencrypt/live/your-domain.example.com/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/your-domain.example.com/privkey.pem;
+
+    add_header Strict-Transport-Security "max-age=31536000; includeSubDomains" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-Frame-Options "DENY" always;
+
     location / {
         proxy_pass http://127.0.0.1:3018;
         proxy_http_version 1.1;
         proxy_set_header Host $host;
+        # 覆盖而不是透传客户端的 Host/X-Forwarded-Host：应用据此构造
+        # OAuth redirect_uri 等绝对 URL，透传可被客户端指定任意外部主机
+        proxy_set_header X-Forwarded-Host "your-domain.example.com";
         proxy_set_header X-Real-IP $remote_addr;
         proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_set_header X-Forwarded-Proto https;
         proxy_set_header Upgrade $http_upgrade;
         proxy_set_header Connection "upgrade";
     }
 }
+```
+
+证书签发（certbot，nginx 插件）：
+
+```bash
+sudo apt-get install -y certbot python3-certbot-nginx
+sudo certbot --nginx -d your-domain.example.com
 ```
 
 完成后执行：
@@ -183,6 +213,38 @@ pm2 save
 
 也可以在 GitHub Actions 页面手动运行 `Deploy to VPS`，直接填旧 tag 完成回滚。
 
+## 从旧版本升级（数据库解除跟踪迁移）
+
+在仓库提交 `chore(deploy): 解除数据库跟踪` 之前的实例上，`data/scheduling.db`
+是 Git 跟踪且被运行时修改的文件。该版本之后仓库不再跟踪它；直接拉取新 tag
+时 checkout 会因本地修改而拒绝执行。请按以下步骤一次性迁移（先备份）：
+
+```bash
+cd /opt/scheduling
+# 1. 停止应用，做文件级备份
+pm2 stop scheduling
+cp data/scheduling.db data/scheduling.db.bak.$(date +%Y%m%d)
+# 2. 把现网数据库移出 Git 索引（保留文件本身）
+git rm --cached data/scheduling.db
+# 3. 之后正常部署（tag checkout 不再触碰该文件）
+git fetch --all --tags --prune --force
+git checkout "tags/vX.Y.Z" -B release-deploy
+set -a && source ./.env.production && set +a
+npm_config_build_from_source=true npm ci --include=dev
+npm run build
+pm2 restart scheduling --update-env && pm2 save
+```
+
+注意：
+
+- **不要**使用 `git checkout -f`、`git reset --hard` 或 `git stash`——它们会用
+  仓库快照覆盖现网数据库（历史 tags 都内嵌了含旧口令的快照）。
+- 迁移后还应轮换管理员口令与 `SESSION_SECRET`：旧值已随 Git 历史分发到
+  每个 clone 与发布 tag（彻底清除需改写历史，见安全审计报告必修项 3）。
+- 升级到本版本前还需确认 Node.js 主版本 >= 24（`node --version`），否则
+  部署工作流会在停止服务前失败；升级方式见下文 `ERR_DLOPEN_FAILED` 一节
+  或重新运行 `bash scripts/deploy/init-vps.sh`（脚本现在默认安装 Node 24）。
+
 ## 常见问题
 
 ### 应用无法启动
@@ -190,7 +252,8 @@ pm2 save
 优先检查：
 
 - `.env.production` 是否存在
-- `SESSION_SECRET` 是否配置
+- `SESSION_SECRET` 是否配置（生产环境要求 >=32 字符，启动期校验；
+  `ADMIN_INITIAL_PASSWORD` 在全新数据库上必填）
 - `pm2 logs scheduling` 是否有端口占用或构建错误
 
 ### better-sqlite3 报 `ERR_DLOPEN_FAILED`
