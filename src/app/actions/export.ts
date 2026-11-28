@@ -1,11 +1,12 @@
 // src/app/actions/export.ts
 'use server';
 
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAuth } from '@/lib/auth';
 import { getSchedulesByDates, getSchedulesByDateRange } from '@/lib/schedules';
 import { buildCalendarWorkbook, buildSelectedSchedulesWorkbook } from '@/lib/export/calendar-xlsx';
 
 export async function exportToCSV(startDate: string, endDate: string): Promise<string> {
+  await requireAuth();
   const schedules = getSchedulesByDateRange(startDate, endDate);
 
   const header = '日期,星期,值班人员,备注\n';
@@ -20,11 +21,13 @@ export async function exportToCSV(startDate: string, endDate: string): Promise<s
 }
 
 export async function exportToJSON(startDate: string, endDate: string): Promise<string> {
+  await requireAuth();
   const schedules = getSchedulesByDateRange(startDate, endDate);
   return JSON.stringify(schedules, null, 2);
 }
 
 export async function exportToXLSX(startDate: string, endDate: string) {
+  await requireAuth();
   const schedules = getSchedulesByDateRange(startDate, endDate);
   const workbook = await buildCalendarWorkbook(startDate, endDate, schedules);
 

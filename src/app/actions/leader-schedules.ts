@@ -1,7 +1,7 @@
 // src/app/actions/leader-schedules.ts
 'use server';
 
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAuth } from '@/lib/auth';
 import { addWebLog } from '@/lib/logs';
 import { revalidatePath } from 'next/cache';
 import {
@@ -14,6 +14,7 @@ import {
 import { getLeaderById, getAllLeaders } from '@/lib/leaders';
 
 export async function getLeaderSchedules(startDate: string, endDate: string) {
+  await requireAuth();
   return getLeaderSchedulesByDateRange(startDate, endDate);
 }
 
@@ -65,6 +66,7 @@ export async function removeLeaderSchedule(date: string) {
 }
 
 export async function getDefaultLeader() {
+  await requireAuth();
   const id = getDefaultLeaderId();
   return id ? getLeaderById(id) : null;
 }
@@ -91,5 +93,6 @@ export async function setDefaultLeaderAction(leaderId: number | null) {
 }
 
 export async function getLeadersForSelect() {
+  await requireAuth();
   return getAllLeaders();
 }

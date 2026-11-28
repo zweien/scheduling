@@ -12,7 +12,7 @@ import {
   setSchedule,
 } from '@/lib/schedules';
 import { getUserById, getUserByName } from '@/lib/users';
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAuth } from '@/lib/auth';
 import { addWebLog } from '@/lib/logs';
 import { moveScheduleWithReason, swapSchedulesWithReason } from '@/lib/schedule-adjustments';
 import { revalidatePath } from 'next/cache';
@@ -79,6 +79,7 @@ export async function autoScheduleFromDateAction(startDate: string, days: number
 }
 
 export async function getSchedules(startDate: string, endDate: string) {
+  await requireAuth();
   return getSchedulesByDateRange(startDate, endDate);
 }
 
@@ -313,6 +314,7 @@ export async function swapSchedulesDirect(date1: string, date2: string) {
 }
 
 export async function getStats(startDate?: string, endDate?: string) {
+  await requireAuth();
   const stats = getScheduleStats(startDate, endDate);
   return stats.map(s => ({
     userId: s.userId,

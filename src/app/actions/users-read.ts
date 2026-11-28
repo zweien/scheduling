@@ -18,10 +18,12 @@ export interface ConfigOptionSimple {
 }
 
 export async function getUsers() {
+  await requireAuth();
   return getAllUsers();
 }
 
 export async function getAssignableUsers() {
+  await requireAuth();
   return getActiveUsers();
 }
 

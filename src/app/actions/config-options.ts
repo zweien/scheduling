@@ -7,13 +7,16 @@ import {
   deleteConfigOption,
   reorderConfigOptions,
 } from '@/lib/config-options';
+import { requireAdmin, requireAuth } from '@/lib/auth';
 import type { ConfigOptionType } from '@/types';
 
 export async function getOrganizationOptions() {
+  await requireAuth();
   return getConfigOptions('organization');
 }
 
 export async function getCategoryOptions() {
+  await requireAuth();
   return getConfigOptions('category');
 }
 
@@ -23,6 +26,7 @@ export async function saveConfigOption(
   value: string,
   label: string
 ) {
+  await requireAdmin();
   if (id === null) {
     return createConfigOption({ type, value, label });
   }
@@ -32,6 +36,7 @@ export async function saveConfigOption(
 }
 
 export async function deleteConfigOptionAction(id: number) {
+  await requireAdmin();
   return deleteConfigOption(id);
 }
 
@@ -39,5 +44,6 @@ export async function reorderConfigOptionsAction(
   type: ConfigOptionType,
   ids: number[]
 ) {
+  await requireAdmin();
   reorderConfigOptions(type, ids);
 }

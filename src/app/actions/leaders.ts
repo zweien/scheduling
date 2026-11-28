@@ -1,7 +1,7 @@
 // src/app/actions/leaders.ts
 'use server';
 
-import { requireAdmin } from '@/lib/auth';
+import { requireAdmin, requireAuth } from '@/lib/auth';
 import {
   createLeader as doCreateLeader,
   deleteLeader as doDeleteLeader,
@@ -14,6 +14,7 @@ import { addWebLog } from '@/lib/logs';
 import { revalidatePath } from 'next/cache';
 
 export async function getLeaders() {
+  await requireAuth();
   return getAllLeaders();
 }
 

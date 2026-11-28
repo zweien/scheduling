@@ -1,12 +1,13 @@
 // src/app/actions/config.ts
 'use server';
 
-import { requireAdmin, updatePassword as doUpdatePassword } from '@/lib/auth';
+import { requireAdmin, requireAuth, updatePassword as doUpdatePassword } from '@/lib/auth';
 import { getDefaultScheduleDays, isRegistrationEnabled, setDefaultScheduleDays, setRegistrationEnabled, setPasswordLoginEnabled } from '@/lib/config';
 import { addWebLog } from '@/lib/logs';
 import { revalidatePath } from 'next/cache';
 
 export async function updatePasswordAction(oldPassword: string, newPassword: string) {
+  await requireAuth();
   return doUpdatePassword(oldPassword, newPassword);
 }
 
@@ -15,6 +16,7 @@ export async function getRegistrationEnabledAction() {
 }
 
 export async function getDefaultScheduleDaysAction() {
+  await requireAuth();
   return getDefaultScheduleDays();
 }
 
