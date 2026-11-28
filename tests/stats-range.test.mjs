@@ -87,3 +87,32 @@ test('holidayYearsForRange：非法年份返回 null', async () => {
   const { holidayYearsForRange } = await load();
   assert.equal(holidayYearsForRange('foo-01-01', '2026-12-31'), null);
 });
+
+test('指数形年份不会进入循环（回归：y+1 在 2^53 以上等于 y）', async () => {
+  const { holidayYearsForRange, resolveStatsRange } = await load();
+  // 若回归，此调用将永不返回并挂死测试进程
+  assert.equal(holidayYearsForRange('1e30', '1e30'), null);
+  assert.equal(holidayYearsForRange('1E16', '1e16'), null);
+  assert.equal(resolveStatsRange({ start: '1e30-01-01', end: '1e30-12-31' }), null);
+});
+
+test('start+end 分支只接受日历形状与窗口内的年份', async () => {
+  const { resolveStatsRange } = await load();
+  assert.equal(resolveStatsRange({ start: '2026-01-01', end: '2026-12-31' })?.start, '2026-01-01');
+  assert.equal(resolveStatsRange({ start: 'not-a-date', end: '2026-12-31' }), null);
+  assert.equal(resolveStatsRange({ start: '2026-01-01', end: '2026-1-01' }), null);
+  assert.equal(resolveStatsRange({ start: '1999-01-01', end: '2000-01-01' }), null);
+  assert.equal(resolveStatsRange({ start: '2100-01-01', end: '2101-01-01' }), null);
+  // 跨度上限仍然生效（含两端共 11 年 → 拒绝；10 年 → 放行）
+  assert.equal(resolveStatsRange({ start: '2026-01-01', end: '2036-01-01' }), null);
+  assert.equal(resolveStatsRange({ start: '2026-01-01', end: '2035-12-31' })?.end, '2035-12-31');
+});
+
+test('month/year 分支拒绝窗口外的年份', async () => {
+  const { resolveStatsRange } = await load();
+  assert.equal(resolveStatsRange({ month: '1999-01' }), null);
+  assert.equal(resolveStatsRange({ month: '2101-01' }), null);
+  assert.equal(resolveStatsRange({ year: '1999' }), null);
+  assert.equal(resolveStatsRange({ year: '2101' }), null);
+  assert.equal(resolveStatsRange({ year: '2026' })?.start, '2026-01-01');
+});

@@ -5,7 +5,7 @@ import { format, eachDayOfInterval, parseISO } from 'date-fns';
 import { generateScheduleFromDate as doGenerateScheduleFromDate } from './auto-schedule';
 import type { AutoScheduleStartMode } from '@/types';
 import { getDefaultScheduleDays } from './config';
-import { resolveScheduleEndDate } from './default-schedule-days';
+import { assertScheduleDayCount, assertScheduleRange, resolveScheduleEndDate } from './default-schedule-days';
 import { getDefaultLeaderId, setLeaderSchedule } from './leader-schedules';
 
 const defaultDeps = {
@@ -25,6 +25,10 @@ export function generateSchedule(startDate: string, endDate?: string) {
   const start = parseISO(startDate);
   const resolvedEndDate = resolveScheduleEndDate(startDate, endDate, getDefaultScheduleDays());
   const end = endDate ? parseISO(endDate) : parseISO(resolvedEndDate);
+
+  // 在物化日期数组之前检查上限（date-fns 会静默交换反序区间并全量生成）。
+  assertScheduleRange(startDate, endDate ? endDate : resolvedEndDate);
+
   const days = eachDayOfInterval({ start, end });
 
   const endDateStr = resolvedEndDate;
@@ -65,5 +69,7 @@ export function generateScheduleFromDate(
   days: number,
   startMode: AutoScheduleStartMode
 ) {
+  // 上限在物化日期数组前检查（动作路径统一经过本包装函数）。
+  assertScheduleDayCount(Number.parseInt(String(days), 10));
   return doGenerateScheduleFromDate(startDate, days, startMode, defaultDeps);
 }

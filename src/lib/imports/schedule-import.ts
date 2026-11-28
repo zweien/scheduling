@@ -43,6 +43,9 @@ const SCHEDULE_TEMPLATE_HEADERS = [
   '备注（选填）',
 ] as const;
 
+// 模板可寻址的最大行数（含文件声明的稀疏行号），在遍历前检查。
+export const IMPORT_MAX_ROWS = 20000;
+
 const VALID_MANUAL_VALUES = new Map<string, boolean>([
   ['是', true],
   ['否', false],
@@ -123,6 +126,18 @@ async function parseImportRows(
     };
   }
 
+  // 行上限在遍历前检查：sheet.rowCount 是文件声明的最大行号（ExcelJS 会为
+  // `<row r="1048576">` 这类稀疏行逐个物化 Row/Cell 对象），不设上限时一个
+  // 几 KB 的文件即可让单进程阻塞数秒并耗尽堆内存。
+  if (sheet.rowCount > IMPORT_MAX_ROWS) {
+    return {
+      totalRows: 0,
+      rows: [],
+      issues: [{ row: 1, field: '文件', message: `行数超过上限（${IMPORT_MAX_ROWS}），请删除多余空白行后重试` }],
+      duplicateRows: 0,
+    };
+  }
+
   const headers = Array.from({ length: SCHEDULE_TEMPLATE_HEADERS.length }, (_, index) =>
     normalizeCellValue(sheet.getRow(1).getCell(index + 1).value)
   );
@@ -142,13 +157,17 @@ async function parseImportRows(
   let duplicateRows = 0;
   let totalRows = 0;
 
-  for (let rowNumber = 3; rowNumber <= sheet.rowCount; rowNumber += 1) {
+  // eachRow 只遍历真实存在的行；此前按 1..rowCount 索引逐行 getRow 会为
+  // 稀疏行分配对象。
+  sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber < 3) return; // 表头 + 示例行
+
     const values = Array.from({ length: SCHEDULE_TEMPLATE_HEADERS.length }, (_, index) =>
-      normalizeCellValue(sheet.getRow(rowNumber).getCell(index + 1).value)
+      normalizeCellValue(row.getCell(index + 1).value)
     );
 
     if (isEmptyRow(values)) {
-      continue;
+      return;
     }
 
     totalRows += 1;
@@ -184,7 +203,7 @@ async function parseImportRows(
 
     if (rowIssues.length > 0 || !normalizedDate) {
       issues.push(...rowIssues);
-      continue;
+      return;
     }
 
     rows.push({
@@ -194,7 +213,7 @@ async function parseImportRows(
       isManual: VALID_MANUAL_VALUES.get(isManualValue) ?? false,
       notes,
     });
-  }
+  });
 
   return { totalRows, rows, issues, duplicateRows };
 }

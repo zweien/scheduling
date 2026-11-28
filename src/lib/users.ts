@@ -2,6 +2,20 @@
 import db from './db';
 import type { DutyUserImportRow, User, UserCategory, UserOrganization } from '@/types';
 
+// 姓名/备注是短标签：每个名册读取都会整行序列化（排班读取还按值班天数逐行复制
+// 用户记录），超长文本会持久放大读取代价。与 duty-users-import.ts 的限制保持一致。
+const MAX_NAME_LENGTH = 100;
+const MAX_NOTES_LENGTH = 2000;
+
+export function assertUserTextLengths(name: string, notes: string | undefined | null): void {
+  if (name.length > MAX_NAME_LENGTH) {
+    throw new Error(`姓名不能超过 ${MAX_NAME_LENGTH} 个字符`);
+  }
+  if ((notes?.length ?? 0) > MAX_NOTES_LENGTH) {
+    throw new Error(`备注不能超过 ${MAX_NOTES_LENGTH} 个字符`);
+  }
+}
+
 export interface UserFilters {
   search?: string;
   organization?: UserOrganization | '';
@@ -30,6 +44,8 @@ export function createUser(name: string, details?: {
   category?: UserCategory;
   notes?: string;
 }): User {
+  assertUserTextLengths(name, details?.notes);
+
   const maxOrder = db.prepare('SELECT MAX(sort_order) as max FROM users').get() as { max: number | null };
   const sortOrder = (maxOrder?.max ?? 0) + 1;
   const result = db.prepare(`
@@ -93,6 +109,8 @@ export function updateUserProfile(id: number, input: {
   category: UserCategory;
   notes: string;
 }) {
+  assertUserTextLengths(input.name, input.notes);
+
   db.prepare(`
     UPDATE users
     SET name = ?, organization = ?, category = ?, notes = ?
@@ -103,6 +121,8 @@ export function updateUserProfile(id: number, input: {
 }
 
 export function createOrUpdateUserByName(input: DutyUserImportRow) {
+  assertUserTextLengths(input.name, input.notes);
+
   const existing = getUserByName(input.name);
   if (existing) {
     db.prepare(`

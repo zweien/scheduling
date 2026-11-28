@@ -9,6 +9,15 @@ const VALID_ACTIVE_VALUES = new Map<string, boolean>([
   ['否', false],
 ]);
 
+// 姓名/备注是会随每条排班读取反复序列化的短标签：单元格文本超长直接报校验
+// 问题（此前一个 26 KB 工作簿可存入 25 MB 备注，且每次名册读取都会按值班天
+// 数反复复制该文本）。
+const MAX_NAME_LENGTH = 100;
+const MAX_NOTES_LENGTH = 2000;
+
+// 模板可寻址的最大行数（含文件声明的稀疏行号），在遍历前检查。
+const IMPORT_MAX_ROWS = 20000;
+
 function normalizeCellValue(value: unknown) {
   if (value === null || value === undefined) {
     return '';
@@ -56,6 +65,15 @@ export async function previewDutyUsersImport(fileBuffer: Buffer): Promise<DutyUs
     };
   }
 
+  if (sheet.rowCount > IMPORT_MAX_ROWS) {
+    return {
+      totalRows: 0,
+      validRows: 0,
+      rows: [],
+      issues: [{ row: 1, field: '文件', message: `行数超过上限（${IMPORT_MAX_ROWS}），请删除多余空白行后重试` }],
+    };
+  }
+
   const headerRow = sheet.getRow(1);
   const headers = Array.from({ length: REQUIRED_HEADER_COUNT }, (_, index) => normalizeCellValue(headerRow.getCell(index + 1).value));
   if (!validateHeaders(headers)) {
@@ -72,12 +90,14 @@ export async function previewDutyUsersImport(fileBuffer: Buffer): Promise<DutyUs
   const seenNames = new Set<string>();
   let totalRows = 0;
 
-  for (let rowNumber = 3; rowNumber <= sheet.rowCount; rowNumber += 1) {
-    const row = sheet.getRow(rowNumber);
+  // eachRow 只遍历真实存在的行，避免为文件声明的稀疏行号逐个物化 Row/Cell。
+  sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (rowNumber < 3) return; // 表头 + 示例行
+
     const values = Array.from({ length: REQUIRED_HEADER_COUNT }, (_, index) => normalizeCellValue(row.getCell(index + 1).value));
 
     if (isEmptyRow(values)) {
-      continue;
+      return;
     }
 
     totalRows += 1;
@@ -87,6 +107,8 @@ export async function previewDutyUsersImport(fileBuffer: Buffer): Promise<DutyUs
 
     if (!name) {
       rowIssues.push({ row: rowNumber, field: '姓名', message: '姓名不能为空' });
+    } else if (name.length > MAX_NAME_LENGTH) {
+      rowIssues.push({ row: rowNumber, field: '姓名', message: `姓名不能超过 ${MAX_NAME_LENGTH} 个字符` });
     }
 
     if (!organization) {
@@ -109,6 +131,10 @@ export async function previewDutyUsersImport(fileBuffer: Buffer): Promise<DutyUs
       rowIssues.push({ row: rowNumber, field: '是否参与值班', message: '是否参与值班必须是 是 或 否' });
     }
 
+    if (notes && notes.length > MAX_NOTES_LENGTH) {
+      rowIssues.push({ row: rowNumber, field: '备注', message: `备注不能超过 ${MAX_NOTES_LENGTH} 个字符` });
+    }
+
     if (name) {
       if (seenNames.has(name)) {
         rowIssues.push({ row: rowNumber, field: '姓名', message: '导入文件中存在重复姓名' });
@@ -119,7 +145,7 @@ export async function previewDutyUsersImport(fileBuffer: Buffer): Promise<DutyUs
 
     if (rowIssues.length > 0) {
       issues.push(...rowIssues);
-      continue;
+      return;
     }
 
     rows.push({
@@ -129,7 +155,7 @@ export async function previewDutyUsersImport(fileBuffer: Buffer): Promise<DutyUs
       isActive: VALID_ACTIVE_VALUES.get(isActiveValue) ?? false,
       notes,
     });
-  }
+  });
 
   return {
     totalRows,

@@ -6,6 +6,8 @@ import {
   endOfWeek,
   format,
   isSameMonth,
+  isValid,
+  parse,
   startOfMonth,
   startOfWeek,
 } from 'date-fns';
@@ -14,12 +16,31 @@ import type { ScheduleWithUser } from '@/types';
 
 const weekLabels = ['周一', '周二', '周三', '周四', '周五', '周六', '周日'];
 
-function monthRange(startDate: string, endDate: string) {
-  const start = startOfMonth(new Date(startDate));
-  const end = startOfMonth(new Date(endDate));
-  const months: Date[] = [];
+// 单次导出最多生成的月份数：导出成本随跨度线性增长（约 0.8 ms / 41 KB 每月），
+// 且工作表全部保留到写出为止，必须在上界处拒绝超大范围。
+const MAX_EXPORT_MONTHS = 24;
+const isoDatePattern = /^\d{4}-\d{2}-\d{2}$/;
 
+function parseExportDate(value: string): Date {
+  if (!isoDatePattern.test(value)) {
+    throw new Error('日期格式无效，应为 YYYY-MM-DD');
+  }
+  const parsed = parse(value, 'yyyy-MM-dd', new Date(0));
+  if (!isValid(parsed) || format(parsed, 'yyyy-MM-dd') !== value) {
+    throw new Error('日期格式无效，应为 YYYY-MM-DD');
+  }
+  return parsed;
+}
+
+function monthRange(startDate: string, endDate: string) {
+  const start = startOfMonth(parseExportDate(startDate));
+  const end = startOfMonth(parseExportDate(endDate));
+
+  const months: Date[] = [];
   for (let current = start; current <= end; current = addMonths(current, 1)) {
+    if (months.length >= MAX_EXPORT_MONTHS) {
+      throw new Error(`导出范围最多 ${MAX_EXPORT_MONTHS} 个月`);
+    }
     months.push(current);
   }
 

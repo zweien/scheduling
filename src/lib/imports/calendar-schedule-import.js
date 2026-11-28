@@ -5,6 +5,9 @@ const WEEKDAY_HEADER = ['周一', '周二', '周三', '周四', '周五', '周�
 const CALENDAR_COLUMN_START = 2;
 const CALENDAR_COLUMN_END = 8;
 
+// 模板可寻址的最大行数（含文件声明的稀疏行号），在遍历前检查。
+const CALENDAR_MAX_ROWS = 20000;
+
 function normalizeCellValue(value) {
   if (value === null || value === undefined) {
     return '';
@@ -46,17 +49,21 @@ function normalizeCalendarDate(value) {
 }
 
 function findWeekdayHeaderRow(sheet) {
-  for (let rowNumber = 1; rowNumber <= sheet.rowCount; rowNumber += 1) {
+  // eachRow 只遍历真实存在的行；此前按 1..rowCount 索引逐行 getRow，
+  // 会为文件声明的稀疏行号逐个物化 Row/Cell 对象。
+  let headerRowNumber = null;
+  sheet.eachRow({ includeEmpty: false }, (row, rowNumber) => {
+    if (headerRowNumber !== null) return;
     const values = WEEKDAY_HEADER.map((_, index) =>
-      normalizeCellValue(sheet.getRow(rowNumber).getCell(index + CALENDAR_COLUMN_START).value)
+      normalizeCellValue(row.getCell(index + CALENDAR_COLUMN_START).value)
     );
 
     if (values.every((value, index) => value === WEEKDAY_HEADER[index])) {
-      return rowNumber;
+      headerRowNumber = rowNumber;
     }
-  }
+  });
 
-  return null;
+  return headerRowNumber;
 }
 
 export async function parseCalendarScheduleImport(fileBuffer) {
@@ -75,6 +82,13 @@ export async function parseCalendarScheduleImport(fileBuffer) {
     return {
       rows: [],
       issues: [{ row: 1, field: '文件', message: '未找到工作表' }],
+    };
+  }
+
+  if (sheet.rowCount > CALENDAR_MAX_ROWS) {
+    return {
+      rows: [],
+      issues: [{ row: 1, field: '文件', message: `行数超过上限（${CALENDAR_MAX_ROWS}），请删除多余空白行后重试` }],
     };
   }
 
