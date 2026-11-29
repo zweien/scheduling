@@ -81,6 +81,34 @@ cat ~/.ssh/github-actions-scheduling.pub
 
 将私钥内容写入 GitHub Secret `VPS_SSH_KEY`。
 
+## 配置 VPS 拉取代码的 Deploy Key
+
+上面的钥匙只解决 GitHub Actions → VPS 的登录。VPS 上的仓库是 SSH 方式克隆的
+（`git@github.com:zweien/scheduling.git`），部署脚本里的 `git fetch --all --tags`
+还需要 GitHub 认可的凭证——为 VPS 单独配一把**只读 Deploy Key**（与部署登录
+钥匙互不相干，不要复用 `VPS_SSH_KEY`）：
+
+```bash
+# VPS 上生成专用密钥
+ssh-keygen -t ed25519 -C "scheduling-deploy-key" -f ~/.ssh/github_deploy_key -N ""
+
+# 指定 github.com 使用这把钥匙
+cat >> ~/.ssh/config <<'SSHEOF'
+Host github.com
+  IdentityFile ~/.ssh/github_deploy_key
+  IdentitiesOnly yes
+SSHEOF
+chmod 600 ~/.ssh/config
+
+# 公钥内容添加到 GitHub 仓库 → Settings → Deploy keys → Add deploy key
+# 只读即可（部署只 fetch，不从 VPS push），不要勾选 write access
+cat ~/.ssh/github_deploy_key.pub
+
+# 验证
+ssh -T git@github.com
+git -C /opt/scheduling fetch --dry-run
+```
+
 ## 首次启动应用
 
 在 VPS 上执行：
@@ -221,6 +249,8 @@ pm2 save
 
 ```bash
 cd /opt/scheduling
+# 0. 确认 VPS 能拉取新 tag（Deploy Key 未配置时先看上文专节）
+git fetch --dry-run
 # 1. 停止应用，做文件级备份
 pm2 stop scheduling
 cp data/scheduling.db data/scheduling.db.bak.$(date +%Y%m%d)
