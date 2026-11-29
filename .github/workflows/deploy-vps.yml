@@ -75,6 +75,7 @@ jobs:
             source ./.env.production
             set +a
             npm run build
-            pm2 kill || true
+            # 仅重建本应用，避免 pm2 kill 波及同机其他 pm2 应用
+            pm2 delete scheduling || true
             pm2 start ecosystem.config.js --env production --update-env
             pm2 save
