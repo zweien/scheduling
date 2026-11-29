@@ -1,6 +1,6 @@
 {
   "name": "scheduling",
-  "version": "1.15.3",
+  "version": "1.15.4",
   "engines": {
     "node": ">=24"
   },
