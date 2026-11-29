@@ -94,7 +94,7 @@ function createDownloadBlob(content: string, mimeType: string, filename: string)
 export function LogContent({ active = true }: { active?: boolean }) {
   const [filters, setFilters] = useState<LogFiltersState>(emptyFilters);
   const [logs, setLogs] = useState<Log[]>([]);
-  const [operators, setOperators] = useState<string[]>([]);
+  const [operators, setOperators] = useState<Array<{ username: string; displayName: string | null }>>([]);
   const [loading, startTransition] = useTransition();
   const [exporting, setExporting] = useState<'csv' | 'json' | null>(null);
 
@@ -210,7 +210,9 @@ export function LogContent({ active = true }: { active?: boolean }) {
             >
               <option value="">全部用户</option>
               {operators.map(operator => (
-                <option key={operator} value={operator}>{operator}</option>
+                <option key={operator.username} value={operator.username}>
+                  {operator.displayName ? `${operator.displayName}（${operator.username}）` : operator.username}
+                </option>
               ))}
             </select>
           </div>
@@ -299,7 +301,12 @@ export function LogContent({ active = true }: { active?: boolean }) {
                     <div><span className="text-muted-foreground">理由：</span>{log.reason ?? '-'}</div>
                   </div>
                   <div className="space-y-1 text-xs">
-                    <div className="font-medium">{log.operator_username ?? '-'}</div>
+                    <div className="font-medium break-all">
+                      {log.operator_display_name || log.operator_username || '-'}
+                    </div>
+                    {log.operator_display_name && log.operator_username && (
+                      <div className="break-all text-muted-foreground">{log.operator_username}</div>
+                    )}
                     <div className="text-muted-foreground">{log.operator_role ?? '-'}</div>
                   </div>
                   <div className="break-all text-xs">{log.ip_address ?? '-'}</div>
@@ -349,7 +356,10 @@ export function LogContent({ active = true }: { active?: boolean }) {
 
                   {/* 底部：操作用户 + IP */}
                   <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <span>{log.operator_username ?? '-'}</span>
+                    <span className="break-all">
+                      {log.operator_display_name || log.operator_username || '-'}
+                      {log.operator_display_name && log.operator_username && `（${log.operator_username}）`}
+                    </span>
                     {log.operator_role && <span className="opacity-60">({log.operator_role})</span>}
                     <span className="opacity-60">{log.ip_address ?? '-'}</span>
                   </div>

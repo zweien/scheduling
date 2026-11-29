@@ -57,7 +57,8 @@ export async function completeDingtalkLogin(input: {
 
   await addWebLog(
     'dingtalk_login',
-    `账号: ${account.username}`,
+    // 用户名是 dingtalk_<前缀> 的机器标识，补上显示名便于辨认操作者
+    `账号: ${account.username}（${account.display_name}）`,
     undefined,
     `${input.source === 'dingtalk_qr' ? '钉钉扫码登录' : '钉钉工作台免登'} (${account.role})`,
     { username: account.username, role: account.role }

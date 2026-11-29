@@ -60,37 +60,37 @@ function buildLogQuery(filters: LogFilters = {}) {
     const searchValue = `%${filters.search.trim()}%`;
     conditions.push(`
       (
-        action LIKE ?
-        OR target LIKE ?
-        OR COALESCE(operator_username, '') LIKE ?
-        OR COALESCE(ip_address, '') LIKE ?
+        logs.action LIKE ?
+        OR logs.target LIKE ?
+        OR COALESCE(logs.operator_username, '') LIKE ?
+        OR COALESCE(logs.ip_address, '') LIKE ?
       )
     `);
     params.push(searchValue, searchValue, searchValue, searchValue);
   }
 
   if (filters.action?.trim()) {
-    conditions.push('action = ?');
+    conditions.push('logs.action = ?');
     params.push(filters.action.trim());
   }
 
   if (filters.source?.trim()) {
-    conditions.push('source = ?');
+    conditions.push('logs.source = ?');
     params.push(filters.source.trim());
   }
 
   if (filters.operatorUsername?.trim()) {
-    conditions.push('operator_username = ?');
+    conditions.push('logs.operator_username = ?');
     params.push(filters.operatorUsername.trim());
   }
 
   if (filters.startDate?.trim()) {
-    conditions.push("DATE(created_at) >= DATE(?)");
+    conditions.push("DATE(logs.created_at) >= DATE(?)");
     params.push(filters.startDate.trim());
   }
 
   if (filters.endDate?.trim()) {
-    conditions.push("DATE(created_at) <= DATE(?)");
+    conditions.push("DATE(logs.created_at) <= DATE(?)");
     params.push(filters.endDate.trim());
   }
 
@@ -104,12 +104,16 @@ function buildLogQuery(filters: LogFilters = {}) {
     params.push(filters.limit as number);
   }
 
+  // 关联账号取显示名：钉钉账号的用户名是 dingtalk_<前缀> 的机器标识，
+  // 日志里只存 operator_username，看不到真实姓名。username 唯一，
+  // LEFT JOIN 使已删除账号的历史日志仍能返回（显示名回退为 null）。
   return {
     sql: `
-      SELECT *
+      SELECT logs.*, accounts.display_name AS operator_display_name
       FROM logs
+      LEFT JOIN accounts ON accounts.username = logs.operator_username
       ${whereClause}
-      ORDER BY created_at DESC, id DESC
+      ORDER BY logs.created_at DESC, logs.id DESC
       ${limitClause}
     `,
     params,
@@ -191,13 +195,17 @@ export function getLogs(filters: LogFilters = {}): Log[] {
   return db.prepare(sql).all(...params) as Log[];
 }
 
-export function listLogOperators(): string[] {
+export function listLogOperators(): Array<{ username: string; displayName: string | null }> {
   return db.prepare(`
-    SELECT DISTINCT operator_username
+    SELECT DISTINCT logs.operator_username AS username, accounts.display_name AS display_name
     FROM logs
-    WHERE operator_username IS NOT NULL AND operator_username != ''
-    ORDER BY operator_username ASC
-  `).all().map(item => (item as { operator_username: string }).operator_username);
+    LEFT JOIN accounts ON accounts.username = logs.operator_username
+    WHERE logs.operator_username IS NOT NULL AND logs.operator_username != ''
+    ORDER BY username ASC
+  `).all().map(item => {
+    const row = item as { username: string; display_name: string | null };
+    return { username: row.username, displayName: row.display_name };
+  });
 }
 
 export function exportLogsAsJson(logs: Log[]) {
@@ -213,6 +221,7 @@ export function exportLogsAsCsv(logs: Log[]) {
     'new_value',
     'reason',
     'operator_username',
+    'operator_display_name',
     'operator_role',
     'ip_address',
     'source',
@@ -227,6 +236,7 @@ export function exportLogsAsCsv(logs: Log[]) {
     escapeCsv(log.new_value),
     escapeCsv(log.reason),
     escapeCsv(log.operator_username),
+    escapeCsv(log.operator_display_name),
     escapeCsv(log.operator_role),
     escapeCsv(log.ip_address),
     escapeCsv(log.source),

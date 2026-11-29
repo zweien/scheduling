@@ -49,6 +49,7 @@ export interface Log {
   new_value: string | null;
   reason: string | null;
   operator_username: string | null;
+  operator_display_name: string | null;
   operator_role: AccountRole | null;
   ip_address: string | null;
   source: LogSource | null;
