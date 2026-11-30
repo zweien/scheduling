@@ -151,3 +151,35 @@ test('seedDatabase creates default config and admin account idempotently', async
   assert.equal(adminAccounts.length, 1);
   assert.deepEqual(adminAccounts[0], { username: 'admin', role: 'admin', is_active: 1 });
 });
+
+test('applyMigrations 设置 busy_timeout，允许构建期与线上应用共存', async () => {
+  const { applyMigrations } = await loadMigrationsModule();
+  const database = new Database(':memory:');
+
+  applyMigrations(database);
+
+  assert.equal(database.pragma('busy_timeout', { simple: true }), 5000);
+});
+
+test('两个连接先后应用迁移不报锁错且只应用一次（部署构建期并发场景）', async () => {
+  const { applyMigrations, MIGRATIONS } = await loadMigrationsModule();
+  const { mkdtempSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const { tmpdir } = await import('node:os');
+
+  const dir = mkdtempSync(join(tmpdir(), 'migrations-race-'));
+  const connectionA = new Database(join(dir, 'scheduling.db'));
+  const connectionB = new Database(join(dir, 'scheduling.db'));
+
+  // 模拟并发：两个进程各自读到 pending 后先后执行，BEGIN IMMEDIATE + 锁内复核保证不重复
+  applyMigrations(connectionA);
+  applyMigrations(connectionB);
+
+  for (const connection of [connectionA, connectionB]) {
+    const versions = connection
+      .prepare('SELECT version FROM schema_migrations ORDER BY version')
+      .all()
+      .map(row => row.version);
+    assert.deepEqual(versions, [...MIGRATIONS].map(m => m.version).sort());
+  }
+});

@@ -272,6 +272,10 @@ export const MIGRATIONS: Migration[] = [
 export function applyMigrations(database: Database.Database) {
   ensureMigrationsTable(database);
 
+  // 部署构建期间线上应用与 next build 的多个进程会同时打开同一个库执行迁移，
+  // better-sqlite3 默认遇锁立即抛 database is locked；等待窗口让并发进程串行化
+  database.pragma('busy_timeout = 5000');
+
   const applied = new Set(
     (database.prepare('SELECT version FROM schema_migrations ORDER BY version').all() as Array<{ version: string }>)
       .map(row => row.version)
@@ -284,11 +288,20 @@ export function applyMigrations(database: Database.Database) {
     .filter(migration => !applied.has(migration.version));
 
   for (const migration of pending) {
+    // BEGIN IMMEDIATE 从一开始就拿写锁：版本复核在锁内进行，并发进程
+    // 即使在读取 applied 之后才轮到执行，也不会重复应用同一个迁移
     const transaction = database.transaction(() => {
+      const appliedNow = new Set(
+        (database.prepare('SELECT version FROM schema_migrations').all() as Array<{ version: string }>)
+          .map(row => row.version)
+      );
+      if (appliedNow.has(migration.version)) {
+        return;
+      }
       migration.up(database);
       database.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(migration.version);
     });
 
-    transaction();
+    transaction.immediate();
   }
 }
