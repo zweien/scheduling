@@ -43,6 +43,13 @@ export function getActiveUsers(): User[] {
   return db.prepare('SELECT * FROM users WHERE is_active = 1 ORDER BY sort_order').all() as User[];
 }
 
+/** 按节日顺序返回在职值班员（仅法定节日值班日轮转使用） */
+export function getActiveUsersByHolidayOrder(): User[] {
+  return db
+    .prepare('SELECT * FROM users WHERE is_active = 1 ORDER BY holiday_sort_order, sort_order')
+    .all() as User[];
+}
+
 export function getUserById(id: number): User | undefined {
   return db.prepare('SELECT * FROM users WHERE id = ?').get(id) as User | undefined;
 }
@@ -61,16 +68,21 @@ export function createUser(name: string, details?: {
 
   const maxOrder = db.prepare('SELECT MAX(sort_order) as max FROM users').get() as { max: number | null };
   const sortOrder = (maxOrder?.max ?? 0) + 1;
+  const maxHolidayOrder = db.prepare('SELECT MAX(holiday_sort_order) as max FROM users').get() as {
+    max: number | null;
+  };
+  const holidaySortOrder = (maxHolidayOrder?.max ?? 0) + 1;
   const result = db.prepare(`
-    INSERT INTO users (name, organization, category, notes, avatar_initial, sort_order, is_active)
-    VALUES (?, ?, ?, ?, ?, ?, 1)
+    INSERT INTO users (name, organization, category, notes, avatar_initial, sort_order, holiday_sort_order, is_active)
+    VALUES (?, ?, ?, ?, ?, ?, ?, 1)
   `).run(
     name,
     details?.organization ?? 'W',
     details?.category ?? 'W',
     details?.notes?.trim() ?? '',
     normalizeAvatarInitial(details?.avatarInitial),
-    sortOrder
+    sortOrder,
+    holidaySortOrder
   );
   return getUserById(result.lastInsertRowid as number)!;
 }
@@ -105,6 +117,16 @@ export function deleteUsers(userIds: number[]): void {
 
 export function reorderUsers(userIds: number[]): void {
   const update = db.prepare('UPDATE users SET sort_order = ? WHERE id = ?');
+  const transaction = db.transaction(() => {
+    userIds.forEach((id, index) => {
+      update.run(index + 1, id);
+    });
+  });
+  transaction();
+}
+
+export function reorderUsersByHolidayOrder(userIds: number[]): void {
+  const update = db.prepare('UPDATE users SET holiday_sort_order = ? WHERE id = ?');
   const transaction = db.transaction(() => {
     userIds.forEach((id, index) => {
       update.run(index + 1, id);

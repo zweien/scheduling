@@ -20,6 +20,8 @@ export interface User {
   name: string;
   /** 头像缩写：后台可自定义，空字符串时回退显示姓名首字 */
   avatar_initial: string;
+  /** 节日顺序：仅法定节日值班日轮转使用，迁移时以平常顺序初始化 */
+  holiday_sort_order: number;
   organization: UserOrganization;
   category: UserCategory;
   notes: string | null;
@@ -137,6 +139,16 @@ export interface ScheduleImportConflict {
 }
 
 export type AutoScheduleStartMode = 'continue' | 'from_first';
+
+export interface AutoScheduleOptions {
+  /** 需要安排值班员的法定节日（勾选结果；未勾选的节日不排且不消耗轮转位） */
+  holidayDutyDates?: string[];
+}
+
+export interface HolidayDayOption {
+  date: string;
+  name: string;
+}
 
 export interface ScheduleImportPreview {
   totalRows: number;

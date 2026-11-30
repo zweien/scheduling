@@ -1,6 +1,6 @@
 'use server';
 
-import { createUser, deleteUser, deleteUsers, getUserById, reorderUsers, setUserActive, updateUserProfile } from '@/lib/users';
+import { createUser, deleteUser, deleteUsers, getUserById, reorderUsers, reorderUsersByHolidayOrder, setUserActive, updateUserProfile } from '@/lib/users';
 import { requireAdmin } from '@/lib/auth';
 import { addWebLog } from '@/lib/logs';
 import { revalidatePath } from 'next/cache';
@@ -91,6 +91,16 @@ export async function updateUserOrder(userIds: number[]) {
     role: account.role,
   });
   revalidatePath('/dashboard');
+}
+
+export async function updateUserHolidayOrder(userIds: number[]) {
+  const account = await requireAdmin();
+  reorderUsersByHolidayOrder(userIds);
+  await addWebLog('reorder_users', '值班员节日顺序', undefined, undefined, {
+    username: account.username,
+    role: account.role,
+  });
+  revalidatePath('/dashboard/users');
 }
 
 export async function updateUserActiveAction(id: number, isActive: boolean) {

@@ -36,6 +36,14 @@ function addColumnIfMissing(database: Database.Database, tableName: string, colu
 
 export const MIGRATIONS: Migration[] = [
   {
+    version: '013_users_holiday_sort_order',
+    up(database) {
+      // 节日顺序：仅法定节日值班日轮转使用；存量人员先用平常顺序初始化
+      addColumnIfMissing(database, 'users', 'holiday_sort_order', 'INTEGER');
+      database.exec('UPDATE users SET holiday_sort_order = sort_order WHERE holiday_sort_order IS NULL');
+    },
+  },
+  {
     version: '012_users_avatar_initial',
     up(database) {
       addColumnIfMissing(database, 'users', 'avatar_initial', "TEXT NOT NULL DEFAULT ''");

@@ -183,15 +183,15 @@ export function getHolidayInfo(date: string): HolidayInfo | undefined {
   return dynamicHolidayMap.get(date) ?? holidayMap.get(date);
 }
 
-/** 判断某日期是否为法定节假日（非补班日） */
+/** 判断某日期是否为法定节假日（非补班日；优先动态拉取数据，回退静态基线） */
 export function isHoliday(date: string): boolean {
-  const info = holidayMap.get(date);
+  const info = getHolidayInfo(date);
   return info !== undefined && !info.isWorkday;
 }
 
-/** 判断某日期是否为调休补班日 */
+/** 判断某日期是否为调休补班日（优先动态拉取数据，回退静态基线） */
 export function isAdjustedWorkday(date: string): boolean {
-  return holidayMap.get(date)?.isWorkday === true;
+  return getHolidayInfo(date)?.isWorkday === true;
 }
 
 /** 判断某日期是否为休息日（非工作日）= 法定节假日 + 普通周末 - 调休补班日 */
@@ -206,9 +206,23 @@ export function isRestDay(date: string): boolean {
   return day === 0 || day === 6;
 }
 
-/** 获取节假日名称 */
+/** 获取节假日名称（优先动态拉取数据，回退静态基线） */
 export function getHolidayName(date: string): string | undefined {
-  return holidayMap.get(date)?.name;
+  return getHolidayInfo(date)?.name;
+}
+
+/** 区间覆盖的年份列表（含首尾，去重升序），供 ensureHolidaysLoaded 使用 */
+export function yearsOfRange(startDate: string, endDate: string): number[] {
+  const startYear = Number.parseInt(startDate.slice(0, 4), 10);
+  const endYear = Number.parseInt(endDate.slice(0, 4), 10);
+  if (!Number.isFinite(startYear) || !Number.isFinite(endYear) || startYear > endYear) {
+    return [];
+  }
+  const years: number[] = [];
+  for (let year = startYear; year <= endYear; year++) {
+    years.push(year);
+  }
+  return years;
 }
 
 /** 从日期列表中筛选出休息日值班日期 */

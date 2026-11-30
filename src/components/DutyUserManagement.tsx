@@ -19,9 +19,10 @@ import { DutyUserFilters } from '@/components/duty-users/DutyUserFilters';
 import { DutyUserForm } from '@/components/duty-users/DutyUserForm';
 import { DutyUserImportPanel } from '@/components/duty-users/DutyUserImportPanel';
 import { DutyUserList } from '@/components/duty-users/DutyUserList';
+import { DutyUserHolidayOrderList } from '@/components/duty-users/DutyUserHolidayOrderList';
 import { canReorderDutyUsers, reorderDutyUsers, shouldRollbackReorderRequest } from '@/components/duty-users/reorder-helpers';
 import type { DutyUserFiltersState, DutyUserFormState } from '@/components/duty-users/types';
-import { updateUserOrder } from '@/app/actions/users-write';
+import { updateUserHolidayOrder, updateUserOrder } from '@/app/actions/users-write';
 import type { ConfigOptionSimple } from '@/components/duty-users/DutyUserFilters';
 
 const initialFilters: DutyUserFiltersState = {
@@ -60,6 +61,14 @@ export function DutyUserManagement({ canManage }: DutyUserManagementProps) {
   const latestReorderRequestIdRef = useRef(0);
   const [organizationOptions, setOrganizationOptions] = useState<ConfigOptionSimple[]>([]);
   const [categoryOptions, setCategoryOptions] = useState<ConfigOptionSimple[]>([]);
+  const [listTab, setListTab] = useState<'normal' | 'holiday'>('normal');
+  const [holidayOrderUsers, setHolidayOrderUsers] = useState<User[]>([]);
+  const latestHolidayReorderRequestIdRef = useRef(0);
+
+  // 节日顺序列表跟随人员数据刷新（按 holiday_sort_order 排列）
+  useEffect(() => {
+    setHolidayOrderUsers([...users].sort((left, right) => left.holiday_sort_order - right.holiday_sort_order));
+  }, [users]);
 
   // 加载配置选项
   useEffect(() => {
@@ -227,6 +236,30 @@ export function DutyUserManagement({ canManage }: DutyUserManagementProps) {
     }
   }
 
+  async function handleHolidayReorder(userIds: number[]) {
+    latestHolidayReorderRequestIdRef.current += 1;
+    const requestId = latestHolidayReorderRequestIdRef.current;
+    const previousUsers = holidayOrderUsers;
+    const orderMap = new Map(userIds.map((id, index) => [id, index]));
+    const nextUsers = [...holidayOrderUsers].sort(
+      (left, right) => (orderMap.get(left.id) ?? 0) - (orderMap.get(right.id) ?? 0)
+    );
+
+    setHolidayOrderUsers(nextUsers);
+    setError(null);
+
+    try {
+      await updateUserHolidayOrder(userIds);
+    } catch {
+      if (!shouldRollbackReorderRequest(requestId, latestHolidayReorderRequestIdRef.current)) {
+        return;
+      }
+
+      setHolidayOrderUsers(previousUsers);
+      setError('节日顺序保存失败，请重试');
+    }
+  }
+
   async function fileToBase64(file: File) {
     const bytes = new Uint8Array(await file.arrayBuffer());
     let binary = '';
@@ -360,22 +393,56 @@ export function DutyUserManagement({ canManage }: DutyUserManagementProps) {
         }}
       />
 
-      <DutyUserList
-        users={users}
-        canManage={canManage}
-        canReorder={canReorder}
-        reorderHint={reorderHint}
-        selectedUserIds={selectedUserIds}
-        allVisibleSelected={users.length > 0 && users.every(user => selectedUserIds.has(user.id))}
-        searchTerm={filters.search}
-        onEdit={startEdit}
-        onReorder={userIds => void handleReorder(userIds)}
-        onToggleSelect={handleToggleSelect}
-        onToggleSelectAll={handleToggleSelectAll}
-        onDeleteSelected={() => void handleDeleteSelected()}
-        onToggleActive={user => void handleToggleActive(user)}
-        onDelete={user => void handleDelete(user)}
-      />
+      <div className="flex gap-2" role="tablist" aria-label="值班顺序切换">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={listTab === 'normal'}
+          onClick={() => setListTab('normal')}
+          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+            listTab === 'normal' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'
+          }`}
+        >
+          平常顺序
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={listTab === 'holiday'}
+          onClick={() => setListTab('holiday')}
+          className={`rounded-lg px-3 py-1.5 text-sm font-medium transition ${
+            listTab === 'holiday' ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground hover:bg-muted/70'
+          }`}
+        >
+          节日顺序
+        </button>
+      </div>
+
+      {listTab === 'normal' ? (
+        <DutyUserList
+          users={users}
+          canManage={canManage}
+          canReorder={canReorder}
+          reorderHint={reorderHint}
+          selectedUserIds={selectedUserIds}
+          allVisibleSelected={users.length > 0 && users.every(user => selectedUserIds.has(user.id))}
+          searchTerm={filters.search}
+          onEdit={startEdit}
+          onReorder={userIds => void handleReorder(userIds)}
+          onToggleSelect={handleToggleSelect}
+          onToggleSelectAll={handleToggleSelectAll}
+          onDeleteSelected={() => void handleDeleteSelected()}
+          onToggleActive={user => void handleToggleActive(user)}
+          onDelete={user => void handleDelete(user)}
+        />
+      ) : (
+        <DutyUserHolidayOrderList
+          users={holidayOrderUsers}
+          canReorder={canReorder}
+          reorderHint={reorderHint}
+          onReorder={userIds => void handleHolidayReorder(userIds)}
+        />
+      )}
     </div>
   );
 }

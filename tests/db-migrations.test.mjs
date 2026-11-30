@@ -68,7 +68,7 @@ test('applyMigrations upgrades legacy schema with missing profile and audit colu
 
   assert.deepEqual(
     getColumnNames(database, 'users'),
-    ['id', 'name', 'sort_order', 'created_at', 'organization', 'category', 'notes', 'is_active', 'avatar_initial']
+    ['id', 'name', 'sort_order', 'created_at', 'organization', 'category', 'notes', 'is_active', 'avatar_initial', 'holiday_sort_order']
   );
   assert.deepEqual(
     getColumnNames(database, 'accounts'),

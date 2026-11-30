@@ -787,12 +787,12 @@ export function CalendarView({ refreshKey, canManage, onRequestGenerate }: Calen
     }
   };
 
-  const handleAutoSchedule = async (input: { days: number; startMode: AutoScheduleStartMode }) => {
+  const handleAutoSchedule = async (input: { days: number; startMode: AutoScheduleStartMode; holidayDutyDates: string[] }) => {
     if (!autoScheduleDate) {
       return;
     }
 
-    const result = await autoScheduleFromDateAction(autoScheduleDate, input.days, input.startMode);
+    const result = await autoScheduleFromDateAction(autoScheduleDate, input.days, input.startMode, input.holidayDutyDates);
     if (!result.success) {
       setAutoScheduleError(result.error ?? '自动排班失败');
       return;

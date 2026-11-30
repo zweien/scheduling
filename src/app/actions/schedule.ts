@@ -19,7 +19,9 @@ import { revalidatePath } from 'next/cache';
 import { buildScheduleTemplateWorkbookByType } from '@/lib/imports/schedule-import-template';
 import { importScheduleRows, previewScheduleImport } from '@/lib/imports/schedule-import';
 import { backfillLeaderSchedules, getDefaultLeaderId, getLeaderSchedulesByDates, setLeaderSchedule } from '@/lib/leader-schedules';
-import type { AutoScheduleStartMode, ScheduleImportStrategy, ScheduleImportTemplateType } from '@/types';
+import { eachDayOfInterval, format, parseISO } from 'date-fns';
+import { ensureHolidaysLoaded, getHolidayName, isHoliday, yearsOfRange } from '@/lib/holidays';
+import type { AutoScheduleStartMode, HolidayDayOption, ScheduleImportStrategy, ScheduleImportTemplateType } from '@/types';
 import type { ScheduleImportPreview } from '@/types';
 import type { ScheduleImportSuccessResult } from '@/lib/imports/schedule-import';
 
@@ -40,14 +42,20 @@ function decodeBase64File(fileBase64: string) {
   return Buffer.from(content, 'base64');
 }
 
-export async function generateScheduleAction(startDate: string, endDate?: string) {
+export async function generateScheduleAction(startDate: string, endDate?: string, holidayDutyDates?: string[]) {
   const account = await requireAdmin();
   try {
-    doGenerateSchedule(startDate, endDate);
-    await addWebLog('generate_schedule', `日期: ${startDate} ~ ${endDate ?? '自动推导'}`, undefined, '已生成', {
-      username: account.username,
-      role: account.role,
-    });
+    await doGenerateSchedule(startDate, endDate, { holidayDutyDates });
+    await addWebLog(
+      'generate_schedule',
+      `日期: ${startDate} ~ ${endDate ?? '自动推导'}`,
+      undefined,
+      holidayDutyDates?.length ? `已生成，含节日值班 ${holidayDutyDates.length} 天` : '已生成',
+      {
+        username: account.username,
+        role: account.role,
+      }
+    );
     revalidatePath('/dashboard');
     return { success: true };
   } catch (error) {
@@ -55,7 +63,12 @@ export async function generateScheduleAction(startDate: string, endDate?: string
   }
 }
 
-export async function autoScheduleFromDateAction(startDate: string, days: number, startMode: AutoScheduleStartMode) {
+export async function autoScheduleFromDateAction(
+  startDate: string,
+  days: number,
+  startMode: AutoScheduleStartMode,
+  holidayDutyDates?: string[]
+) {
   const account = await requireAdmin();
 
   try {
@@ -63,12 +76,14 @@ export async function autoScheduleFromDateAction(startDate: string, days: number
       return { success: false, error: '起始日期已有排班' };
     }
 
-    const result = generateScheduleFromDate(startDate, days, startMode);
+    const result = await generateScheduleFromDate(startDate, days, startMode, { holidayDutyDates });
     await addWebLog(
       'auto_schedule_from_date',
       `起始日期: ${startDate}`,
       undefined,
-      `已自动安排 ${result.days} 天（${result.startDate} ~ ${result.endDate}）`,
+      `已自动安排 ${result.days} 天（${result.startDate} ~ ${result.endDate}）${
+        result.holidayDays ? `，节日值班 ${result.holidayDays} 天` : ''
+      }`,
       { username: account.username, role: account.role }
     );
     revalidatePath('/dashboard');
@@ -76,6 +91,22 @@ export async function autoScheduleFromDateAction(startDate: string, days: number
   } catch (error) {
     return { success: false, error: (error as Error).message };
   }
+}
+
+/** 区间内的法定节日（供生成排班对话框逐日勾选，含名称） */
+export async function getStatutoryHolidaysInRange(
+  startDate: string,
+  endDate: string
+): Promise<HolidayDayOption[]> {
+  await requireAdmin();
+  if (!startDate || !endDate || startDate > endDate) {
+    return [];
+  }
+  await ensureHolidaysLoaded(yearsOfRange(startDate, endDate));
+  return eachDayOfInterval({ start: parseISO(startDate), end: parseISO(endDate) })
+    .map(day => format(day, 'yyyy-MM-dd'))
+    .filter(date => isHoliday(date))
+    .map(date => ({ date, name: getHolidayName(date) ?? '法定节日' }));
 }
 
 export async function getSchedules(startDate: string, endDate: string) {
