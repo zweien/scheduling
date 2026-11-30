@@ -221,5 +221,8 @@ export function getUsersByFilters(filters: UserFilters = {}) {
   }
 
   const whereClause = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
-  return db.prepare(`SELECT * FROM users ${whereClause} ORDER BY sort_order, id`).all(...params) as User[];
+  // 停用人员排到最后，激活的按拖拽顺序在前
+  return db
+    .prepare(`SELECT * FROM users ${whereClause} ORDER BY is_active DESC, sort_order, id`)
+    .all(...params) as User[];
 }

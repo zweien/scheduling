@@ -65,9 +65,15 @@ export function DutyUserManagement({ canManage }: DutyUserManagementProps) {
   const [holidayOrderUsers, setHolidayOrderUsers] = useState<User[]>([]);
   const latestHolidayReorderRequestIdRef = useRef(0);
 
-  // 节日顺序列表跟随人员数据刷新（按 holiday_sort_order 排列）
+  // 节日顺序列表跟随人员数据刷新（激活在前按 holiday_sort_order，停用排到最后）
   useEffect(() => {
-    setHolidayOrderUsers([...users].sort((left, right) => left.holiday_sort_order - right.holiday_sort_order));
+    setHolidayOrderUsers(
+      [...users].sort(
+        (left, right) =>
+          Number(right.is_active) - Number(left.is_active) ||
+          left.holiday_sort_order - right.holiday_sort_order
+      )
+    );
   }, [users]);
 
   // 加载配置选项
