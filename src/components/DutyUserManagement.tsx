@@ -33,6 +33,7 @@ const initialFilters: DutyUserFiltersState = {
 
 const initialForm: DutyUserFormState = {
   name: '',
+  avatarInitial: '',
   organization: '' as UserOrganization,
   category: '' as UserCategory,
   notes: '',
@@ -114,6 +115,7 @@ export function DutyUserManagement({ canManage }: DutyUserManagementProps) {
     setEditingId(user.id);
     setForm({
       name: user.name,
+      avatarInitial: user.avatar_initial ?? '',
       organization: user.organization,
       category: user.category,
       notes: user.notes ?? '',

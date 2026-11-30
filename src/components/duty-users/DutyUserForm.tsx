@@ -46,6 +46,17 @@ export function DutyUserForm({
           <Input id="duty-user-name" value={form.name} onChange={event => onChange('name', event.target.value)} />
         </div>
         <div className="space-y-2">
+          <Label htmlFor="duty-user-avatar-initial">头像缩写</Label>
+          <Input
+            id="duty-user-avatar-initial"
+            value={form.avatarInitial}
+            maxLength={2}
+            placeholder="留空显示姓名首字"
+            onChange={event => onChange('avatarInitial', event.target.value)}
+          />
+          <p className="text-xs text-muted-foreground">日历和统计页头像显示的字符，最多 2 个。</p>
+        </div>
+        <div className="space-y-2">
           <Label htmlFor="duty-user-form-organization">所属单位</Label>
           <select
             id="duty-user-form-organization"

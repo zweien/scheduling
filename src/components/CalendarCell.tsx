@@ -30,7 +30,7 @@ interface CalendarCellProps {
   isHoliday?: boolean;
   holidayName?: string;
   /** 拖拽预览：被拖拽的用户信息 */
-  dragPreviewUser?: { id: number; name: string };
+  dragPreviewUser?: { id: number; name: string; avatar_initial?: string };
   /** 日期备注内容 */
   dateNote?: string;
 }
@@ -126,7 +126,7 @@ const CalendarCellInner = memo(function CalendarCellInner({
               className="w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white text-xs sm:text-sm font-medium border-2 border-dashed border-primary animate-pulse"
               style={{ backgroundColor: getAvatarColor(dragPreviewUser.name) }}
             >
-              {getAvatarInitial(dragPreviewUser.name)}
+              {getAvatarInitial(dragPreviewUser.name, dragPreviewUser.avatar_initial)}
             </div>
           ) : (
             <div
@@ -187,13 +187,13 @@ const CalendarCellInner = memo(function CalendarCellInner({
                           className="flex h-3 w-3 items-center justify-center rounded-full text-[8px] font-medium text-white sm:h-4 sm:w-4 sm:text-[9px]"
                           style={{ backgroundColor: getAvatarColor(schedule.original_user?.name ?? '') }}
                         >
-                          {getAvatarInitial(schedule.original_user?.name ?? '')}
+                          {getAvatarInitial(schedule.original_user?.name ?? '', schedule.original_user?.avatar_initial)}
                         </div>
                       </div>
                       <div className="flex items-center gap-0.5 rounded px-1 py-0.5 text-[8px] text-white sm:text-[9px]" style={{ backgroundColor: getAvatarColor(schedule.user.name) }}>
                         <span className="shrink-0 font-medium">现</span>
                         <div className="flex h-3 w-3 items-center justify-center rounded-full border border-white/30 text-[8px] font-medium text-white sm:h-4 sm:w-4 sm:text-[9px]">
-                          {getAvatarInitial(schedule.user.name)}
+                          {getAvatarInitial(schedule.user.name, schedule.user.avatar_initial)}
                         </div>
                       </div>
                     </div>
@@ -215,7 +215,7 @@ const CalendarCellInner = memo(function CalendarCellInner({
                     className="w-5 h-5 sm:w-6 sm:h-6 rounded-full flex items-center justify-center text-white text-[9px] sm:text-xs font-medium shadow-sm transition-all duration-200"
                     style={{ backgroundColor: getAvatarColor(schedule.user.name) }}
                   >
-                    {getAvatarInitial(schedule.user.name)}
+                    {getAvatarInitial(schedule.user.name, schedule.user.avatar_initial)}
                   </div>
                 ) : (
                   <div
@@ -262,13 +262,13 @@ const CalendarCellInner = memo(function CalendarCellInner({
                         className="flex h-4 w-4 items-center justify-center rounded-full text-[9px] font-medium text-white sm:h-5 sm:w-5 sm:text-[10px]"
                         style={{ backgroundColor: getAvatarColor(schedule.original_user?.name ?? '') }}
                       >
-                        {getAvatarInitial(schedule.original_user?.name ?? '')}
+                        {getAvatarInitial(schedule.original_user?.name ?? '', schedule.original_user?.avatar_initial)}
                       </div>
                     </div>
                     <div className="flex items-center gap-1 rounded px-1 py-0.5 text-[9px] text-white sm:px-1.5 sm:text-[10px]" style={{ backgroundColor: getAvatarColor(schedule.user.name) }}>
                       <span className="shrink-0 font-medium">现</span>
                       <div className="flex h-4 w-4 items-center justify-center rounded-full border border-white/30 text-[9px] font-medium text-white sm:h-5 sm:w-5 sm:text-[10px]">
-                        {getAvatarInitial(schedule.user.name)}
+                        {getAvatarInitial(schedule.user.name, schedule.user.avatar_initial)}
                       </div>
                     </div>
                   </div>
@@ -301,7 +301,7 @@ const CalendarCellInner = memo(function CalendarCellInner({
                   className="w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center text-white text-xs sm:text-sm font-medium shadow-sm transition-all duration-200"
                   style={{ backgroundColor: getAvatarColor(schedule.user.name) }}
                 >
-                  {getAvatarInitial(schedule.user.name)}
+                        {getAvatarInitial(schedule.user.name, schedule.user.avatar_initial)}
                 </div>
               ) : (
                 <div

@@ -4,6 +4,7 @@ import { useRef, useState } from 'react';
 import { GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import type { User } from '@/types';
+import { getAvatarColor, getAvatarInitial } from '@/lib/avatar';
 import { HighlightedText } from './HighlightedText';
 import { reorderUserIds } from './reorder-helpers';
 
@@ -78,6 +79,13 @@ function DraggableDutyUserItem({
 
           <div className="space-y-2">
             <div className="flex flex-wrap items-center gap-2">
+              <div
+                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white"
+                style={{ backgroundColor: getAvatarColor(user.name) }}
+                title={`头像缩写：${user.avatar_initial || '姓名首字'}`}
+              >
+                {getAvatarInitial(user.name, user.avatar_initial)}
+              </div>
               <div data-testid="duty-user-card-name" className="font-medium">
                 <HighlightedText text={user.name} highlight={searchTerm} />
               </div>
@@ -161,6 +169,13 @@ export function DutyUserList({
 
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
+                <div
+                  className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-xs font-medium text-white"
+                  style={{ backgroundColor: getAvatarColor(user.name) }}
+                  title={`头像缩写：${user.avatar_initial || '姓名首字'}`}
+                >
+                  {getAvatarInitial(user.name, user.avatar_initial)}
+                </div>
                 <div data-testid="duty-user-card-name" className="font-medium">
                   <HighlightedText text={user.name} highlight={searchTerm} />
                 </div>

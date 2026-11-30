@@ -6,13 +6,25 @@ import type { DutyUserImportRow, User, UserCategory, UserOrganization } from '@/
 // 用户记录），超长文本会持久放大读取代价。与 duty-users-import.ts 的限制保持一致。
 const MAX_NAME_LENGTH = 100;
 const MAX_NOTES_LENGTH = 2000;
+const MAX_AVATAR_INITIAL_LENGTH = 2;
 
-export function assertUserTextLengths(name: string, notes: string | undefined | null): void {
+function normalizeAvatarInitial(avatarInitial: string | undefined | null): string {
+  return avatarInitial?.trim() ?? '';
+}
+
+export function assertUserTextLengths(
+  name: string,
+  notes: string | undefined | null,
+  avatarInitial?: string | null
+): void {
   if (name.length > MAX_NAME_LENGTH) {
     throw new Error(`姓名不能超过 ${MAX_NAME_LENGTH} 个字符`);
   }
   if ((notes?.length ?? 0) > MAX_NOTES_LENGTH) {
     throw new Error(`备注不能超过 ${MAX_NOTES_LENGTH} 个字符`);
+  }
+  if (normalizeAvatarInitial(avatarInitial).length > MAX_AVATAR_INITIAL_LENGTH) {
+    throw new Error(`头像缩写最多 ${MAX_AVATAR_INITIAL_LENGTH} 个字符`);
   }
 }
 
@@ -43,19 +55,21 @@ export function createUser(name: string, details?: {
   organization?: UserOrganization;
   category?: UserCategory;
   notes?: string;
+  avatarInitial?: string;
 }): User {
-  assertUserTextLengths(name, details?.notes);
+  assertUserTextLengths(name, details?.notes, details?.avatarInitial);
 
   const maxOrder = db.prepare('SELECT MAX(sort_order) as max FROM users').get() as { max: number | null };
   const sortOrder = (maxOrder?.max ?? 0) + 1;
   const result = db.prepare(`
-    INSERT INTO users (name, organization, category, notes, sort_order, is_active)
-    VALUES (?, ?, ?, ?, ?, 1)
+    INSERT INTO users (name, organization, category, notes, avatar_initial, sort_order, is_active)
+    VALUES (?, ?, ?, ?, ?, ?, 1)
   `).run(
     name,
     details?.organization ?? 'W',
     details?.category ?? 'W',
     details?.notes?.trim() ?? '',
+    normalizeAvatarInitial(details?.avatarInitial),
     sortOrder
   );
   return getUserById(result.lastInsertRowid as number)!;
@@ -108,14 +122,22 @@ export function updateUserProfile(id: number, input: {
   organization: UserOrganization;
   category: UserCategory;
   notes: string;
+  avatarInitial: string;
 }) {
-  assertUserTextLengths(input.name, input.notes);
+  assertUserTextLengths(input.name, input.notes, input.avatarInitial);
 
   db.prepare(`
     UPDATE users
-    SET name = ?, organization = ?, category = ?, notes = ?
+    SET name = ?, organization = ?, category = ?, notes = ?, avatar_initial = ?
     WHERE id = ?
-  `).run(input.name, input.organization, input.category, input.notes.trim(), id);
+  `).run(
+    input.name,
+    input.organization,
+    input.category,
+    input.notes.trim(),
+    normalizeAvatarInitial(input.avatarInitial),
+    id
+  );
 
   return getUserById(id);
 }

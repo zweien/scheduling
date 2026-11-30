@@ -18,6 +18,8 @@ export type UserCategory = string;
 export interface User {
   id: number;
   name: string;
+  /** 头像缩写：后台可自定义，空字符串时回退显示姓名首字 */
+  avatar_initial: string;
   organization: UserOrganization;
   category: UserCategory;
   notes: string | null;

@@ -14,8 +14,9 @@ export function getAvatarColor(name: string): string {
 }
 
 /**
- * 获取用户名首字作为头像显示
+ * 获取头像显示字符：优先使用后台自定义的缩写，留空时回退姓名首字
  */
-export function getAvatarInitial(name: string): string {
-  return name.charAt(0);
+export function getAvatarInitial(name: string, customInitial?: string | null): string {
+  const initial = customInitial?.trim();
+  return initial || name.charAt(0);
 }

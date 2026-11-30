@@ -23,13 +23,17 @@ type TimeRange = 'month' | 'all';
 
 export function StatisticsDialog({ open, onClose }: StatisticsDialogProps) {
   const [stats, setStats] = useState<StatItem[]>([]);
+  const [users, setUsers] = useState<{ id: number; avatar_initial: string }[]>([]);
   const [userCount, setUserCount] = useState(0);
   const [timeRange, setTimeRange] = useState<TimeRange>('all');
 
   useEffect(() => {
     if (open) {
       loadStats();
-      getUsers().then(data => setUserCount(data.length));
+      getUsers().then(data => {
+        setUsers(data);
+        setUserCount(data.length);
+      });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, timeRange]);
@@ -50,6 +54,7 @@ export function StatisticsDialog({ open, onClose }: StatisticsDialogProps) {
 
   const maxCount = Math.max(...stats.map(s => s.count), 1);
   const totalCount = stats.reduce((sum, s) => sum + s.count, 0);
+  const userInitialById = new Map(users.map(user => [user.id, user.avatar_initial]));
 
   const sortedStats = [...stats].sort((a, b) => b.count - a.count);
   const mostDuty = sortedStats[0];
@@ -108,7 +113,7 @@ export function StatisticsDialog({ open, onClose }: StatisticsDialogProps) {
                           className="w-6 h-6 rounded-full flex items-center justify-center text-white text-xs font-medium"
                           style={{ backgroundColor: getAvatarColor(stat.userName) }}
                         >
-                          {getAvatarInitial(stat.userName)}
+                          {getAvatarInitial(stat.userName, userInitialById.get(stat.userId))}
                         </div>
                         <span>{stat.userName}</span>
                       </div>

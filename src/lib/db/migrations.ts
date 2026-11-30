@@ -36,6 +36,12 @@ function addColumnIfMissing(database: Database.Database, tableName: string, colu
 
 export const MIGRATIONS: Migration[] = [
   {
+    version: '012_users_avatar_initial',
+    up(database) {
+      addColumnIfMissing(database, 'users', 'avatar_initial', "TEXT NOT NULL DEFAULT ''");
+    },
+  },
+  {
     version: '011_game_scores',
     up(database) {
       database.exec(`

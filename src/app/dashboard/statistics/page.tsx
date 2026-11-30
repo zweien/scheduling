@@ -24,7 +24,7 @@ type TimeRange = 'month' | 'lastMonth' | 'year' | 'all' | 'custom';
 
 export default function StatisticsPage() {
   const [stats, setStats] = useState<StatItem[]>([]);
-  const [users, setUsers] = useState<{ id: number; name: string }[]>([]);
+  const [users, setUsers] = useState<{ id: number; name: string; avatar_initial: string }[]>([]);
   const [userCount, setUserCount] = useState(0);
   const [timeRange, setTimeRange] = useState<TimeRange>('month');
   const [customStart, setCustomStart] = useState('');
@@ -106,6 +106,7 @@ export default function StatisticsPage() {
 
   const maxCount = Math.max(...stats.map(s => s.count), 1);
   const totalCount = stats.reduce((sum, s) => sum + s.count, 0);
+  const userInitialById = new Map(users.map(user => [user.id, user.avatar_initial]));
 
   const sortedStats = [...stats].sort((a, b) => b.count - a.count);
   const mostDuty = sortedStats[0];
@@ -220,7 +221,7 @@ export default function StatisticsPage() {
                     className="w-4 h-4 rounded-full flex items-center justify-center text-white text-xs"
                     style={{ backgroundColor: getAvatarColor(user.name) }}
                   >
-                    {getAvatarInitial(user.name)}
+                    {getAvatarInitial(user.name, user.avatar_initial)}
                   </div>
                   {user.name}
                 </Button>
@@ -278,7 +279,7 @@ export default function StatisticsPage() {
                         className="w-8 h-8 rounded-full flex items-center justify-center text-white text-sm font-medium shadow-sm"
                         style={{ backgroundColor: getAvatarColor(stat.userName) }}
                       >
-                        {getAvatarInitial(stat.userName)}
+                        {getAvatarInitial(stat.userName, userInitialById.get(stat.userId))}
                       </div>
                       <span className="font-medium">{stat.userName}</span>
                       {expandedUsers.has(stat.userId) ? (

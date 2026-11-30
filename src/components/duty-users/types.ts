@@ -9,6 +9,7 @@ export type DutyUserFiltersState = {
 
 export type DutyUserFormState = {
   name: string;
+  avatarInitial: string;
   organization: UserOrganization;
   category: UserCategory;
   notes: string;

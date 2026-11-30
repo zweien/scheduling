@@ -22,6 +22,7 @@ export async function createDutyUser(input: {
   organization: UserOrganization;
   category: UserCategory;
   notes: string;
+  avatarInitial: string;
 }) {
   const account = await requireAdmin();
 
@@ -33,6 +34,7 @@ export async function createDutyUser(input: {
     organization: input.organization,
     category: input.category,
     notes: input.notes,
+    avatarInitial: input.avatarInitial,
   });
 
   await addWebLog('add_user', `人员: ${user.name}`, undefined, `${user.organization}/${user.category}`, {
@@ -111,6 +113,7 @@ export async function updateDutyUserProfile(input: {
   organization: UserOrganization;
   category: UserCategory;
   notes: string;
+  avatarInitial: string;
 }) {
   const account = await requireAdmin();
   const current = getUserById(input.id);
@@ -128,13 +131,14 @@ export async function updateDutyUserProfile(input: {
     organization: input.organization,
     category: input.category,
     notes: input.notes,
+    avatarInitial: input.avatarInitial,
   });
 
   await addWebLog(
     'update_user_profile',
     `人员: ${current.name}`,
     `${current.organization}/${current.category}/${current.notes ?? ''}`,
-    `${updated?.organization}/${updated?.category}/${updated?.notes ?? ''}`,
+    `${updated?.organization}/${updated?.category}/${updated?.notes ?? ''}/${updated?.avatar_initial ?? ''}`,
     { username: account.username, role: account.role }
   );
 
