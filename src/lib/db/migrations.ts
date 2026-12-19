@@ -36,6 +36,20 @@ function addColumnIfMissing(database: Database.Database, tableName: string, colu
 
 export const MIGRATIONS: Migration[] = [
   {
+    version: '014_holiday_data',
+    up(database) {
+      // 节假日数据持久化：接口推送/在线拉取的整年数据按年存 JSON，重启后仍生效
+      database.exec(`
+        CREATE TABLE IF NOT EXISTS holiday_data (
+          year INTEGER PRIMARY KEY,
+          days TEXT NOT NULL,
+          source TEXT NOT NULL DEFAULT 'push',
+          updated_at TEXT DEFAULT CURRENT_TIMESTAMP
+        );
+      `);
+    },
+  },
+  {
     version: '013_users_holiday_sort_order',
     up(database) {
       // 节日顺序：仅法定节日值班日轮转使用；存量人员先用平常顺序初始化

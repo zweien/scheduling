@@ -6,7 +6,7 @@ import { getScheduleStats } from '@/lib/schedules';
 import { getUserById } from '@/lib/users';
 import { summarizeDutyDates } from '@/lib/duty-summary';
 import { resolveStatsRange, holidayYearsForRange } from '@/lib/stats-range';
-import { ensureHolidaysLoaded } from '@/lib/holidays';
+import { ensureHolidaysReady } from '@/lib/holiday-store';
 
 export const dynamic = 'force-dynamic';
 
@@ -36,7 +36,7 @@ export async function GET(request: NextRequest) {
       if (!years) {
         return apiError(400, 'INVALID_INPUT', 'range too wide (max 10 years)');
       }
-      await ensureHolidaysLoaded(years);
+      await ensureHolidaysReady(years);
 
       const rawStats = getScheduleStats(range.start, range.end);
 

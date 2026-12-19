@@ -1,5 +1,6 @@
 // src/lib/db.ts
 import Database from 'better-sqlite3';
+import { mkdirSync } from 'fs';
 import path from 'path';
 import { setInterval as scheduleInterval } from 'node:timers';
 import { applyMigrations } from './db/migrations';
@@ -7,6 +8,8 @@ import { seedDatabase } from './db/seed';
 import { hashPassword } from './password';
 
 const dbPath = path.join(process.cwd(), 'data', 'scheduling.db');
+// 构建期收集页面数据时也会求值本模块，全新环境（无 data/ 目录）直接建库会抛错
+mkdirSync(path.dirname(dbPath), { recursive: true });
 const db = new Database(dbPath);
 
 // 启用 WAL 模式

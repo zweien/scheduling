@@ -7,7 +7,8 @@ import type { AutoScheduleOptions, AutoScheduleStartMode } from '@/types';
 import { getDefaultScheduleDays } from './config';
 import { assertScheduleDayCount, assertScheduleRange, resolveScheduleEndDate } from './default-schedule-days';
 import { getDefaultLeaderId, setLeaderSchedule } from './leader-schedules';
-import { ensureHolidaysLoaded, isHoliday, yearsOfRange } from './holidays';
+import { isHoliday, yearsOfRange } from './holidays';
+import { ensureHolidaysReady } from './holiday-store';
 
 const defaultDeps = {
   getActiveUsers,
@@ -41,8 +42,8 @@ export async function generateSchedule(
   // 在物化日期数组之前检查上限（date-fns 会静默交换反序区间并全量生成）。
   assertScheduleRange(startDate, endDate ? endDate : resolvedEndDate);
 
-  // 生成前补齐区间年份的放假数据（best-effort，失败回退静态基线）
-  await ensureHolidaysLoaded(yearsOfRange(startDate, endDate ? endDate : resolvedEndDate));
+  // 生成前补齐区间年份的放假数据（best-effort：先 DB 后在线拉取，失败回退静态基线）
+  await ensureHolidaysReady(yearsOfRange(startDate, endDate ? endDate : resolvedEndDate));
 
   const holidayDutyDates = new Set(
     (options.holidayDutyDates ?? []).filter(date => isHoliday(date))
@@ -108,6 +109,6 @@ export async function generateScheduleFromDate(
   // 上限在物化日期数组前检查（动作路径统一经过本包装函数）。
   assertScheduleDayCount(Number.parseInt(String(days), 10));
   const endDate = format(addDays(parseISO(startDate), Number.parseInt(String(days), 10) - 1), 'yyyy-MM-dd');
-  await ensureHolidaysLoaded(yearsOfRange(startDate, endDate));
+  await ensureHolidaysReady(yearsOfRange(startDate, endDate));
   return doGenerateScheduleFromDate(startDate, days, startMode, defaultDeps, options);
 }

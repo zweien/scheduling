@@ -20,7 +20,8 @@ import { buildScheduleTemplateWorkbookByType } from '@/lib/imports/schedule-impo
 import { importScheduleRows, previewScheduleImport } from '@/lib/imports/schedule-import';
 import { backfillLeaderSchedules, getDefaultLeaderId, getLeaderSchedulesByDates, setLeaderSchedule } from '@/lib/leader-schedules';
 import { eachDayOfInterval, format, parseISO } from 'date-fns';
-import { ensureHolidaysLoaded, getHolidayName, isHoliday, yearsOfRange } from '@/lib/holidays';
+import { getHolidayName, isHoliday, yearsOfRange } from '@/lib/holidays';
+import { ensureHolidaysReady } from '@/lib/holiday-store';
 import type { AutoScheduleStartMode, HolidayDayOption, ScheduleImportStrategy, ScheduleImportTemplateType } from '@/types';
 import type { ScheduleImportPreview } from '@/types';
 import type { ScheduleImportSuccessResult } from '@/lib/imports/schedule-import';
@@ -102,7 +103,7 @@ export async function getStatutoryHolidaysInRange(
   if (!startDate || !endDate || startDate > endDate) {
     return [];
   }
-  await ensureHolidaysLoaded(yearsOfRange(startDate, endDate));
+  await ensureHolidaysReady(yearsOfRange(startDate, endDate));
   return eachDayOfInterval({ start: parseISO(startDate), end: parseISO(endDate) })
     .map(day => format(day, 'yyyy-MM-dd'))
     .filter(date => isHoliday(date))

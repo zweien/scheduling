@@ -170,6 +170,7 @@ export type Action =
   | 'delete_user'
   | 'delete_users'
   | 'reorder_users'
+  | 'update_holidays'
   | 'toggle_user_active'
   | 'update_user_profile'
   | 'generate_schedule'
