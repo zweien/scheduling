@@ -1,6 +1,6 @@
 ---
 name: scheduling-api
-description: Operate the 值班排班系统 (duty-scheduling system) through its REST API — query who is on duty, swap/change a day's assignment, adjust the duty rotation order (平常顺序 / 节日顺序), get duty statistics (with holiday breakdown), export the monthly roster. Use whenever the user wants to interact with the scheduling/值班/排班 system from the terminal, e.g. "查一下本周谁值班", "把下周三的值班换成张三", "把张三调到节日顺序第一位", "看一下平常顺序", "统计今年每个人值班几次", "导出本月值班表", "今年节假日值班情况", or mentions scheduling.idrl.top / the scheduling repo / 值班表 / 调班 / 换班 / 值班顺序. Auth and base URL are handled by the bundled scripts/api.sh helper reading .env.
+description: Operate the 值班排班系统 (duty-scheduling system) through its REST API — query who is on duty, swap/change a day's assignment, adjust the duty rotation order (平常顺序 / 节日顺序), get duty statistics (with holiday breakdown), export the monthly roster, and manage per-year statutory holiday data (query / push / refresh / clear via /api/holidays). Use whenever the user wants to interact with the scheduling/值班/排班 system from the terminal, e.g. "查一下本周谁值班", "把下周三的值班换成张三", "把张三调到节日顺序第一位", "看一下平常顺序", "统计今年每个人值班几次", "导出本月值班表", "今年节假日值班情况", "更新2027年节假日数据", or mentions scheduling.idrl.top / the scheduling repo / 值班表 / 调班 / 换班 / 值班顺序. Auth and base URL are handled by the bundled scripts/api.sh helper reading .env.
 ---
 
 # scheduling-api — 值班系统 API 操作
@@ -119,6 +119,34 @@ bash .claude/skills/scheduling-api/scripts/api.sh GET "/api/schedules/monthly-ma
 ### Token 管理
 
 `GET/POST/PATCH /api/tokens` 走**登录 session**（不是 Bearer），因此不通过本助手创建/列出。如需新 token：浏览器登录 → Token 管理页。
+
+### 节假日数据管理（`/api/holidays/{year}`）
+
+法定节假日数据有三层来源：代码内置静态基线（随版本发布，日历角标只认这一层）→ `holiday_data` 表（接口推送/拉取的持久化）→ 运行时多源在线拉取。自动排班、统计与节假日接口按 DB → 在线拉取 → 静态基线的顺序取数。
+
+```bash
+# 查询某年当前生效的数据（任意 token；source: override=已推送 / fetched=在线拉取 / static=静态基线 / none=无）
+bash .claude/skills/scheduling-api/scripts/api.sh GET "/api/holidays/2027"
+
+# 强制服务器从镜像源拉取某年（admin；多源依次回退，成功后落库持久化）
+bash .claude/skills/scheduling-api/scripts/api.sh POST "/api/holidays/2027/refresh"
+# 全部镜像源都失败时返回 502 FETCH_FAILED，message 会列出每个源的失败原因
+
+# 推送整年数据（admin；不依赖服务器外网，VPS 访问不了 jsdelivr 时的保底手段）
+# body 用 holiday-cn 上游格式，api.sh 第三个参数传 "-" 即可从管道读取上游 JSON：
+curl -s https://cdn.jsdelivr.net/gh/NateScarlet/holiday-cn@master/2027.json \
+  | bash .claude/skills/scheduling-api/scripts/api.sh PUT "/api/holidays/2027" -
+
+# 清除某年的持久化覆盖（admin；回退静态基线）
+bash .claude/skills/scheduling-api/scripts/api.sh DELETE "/api/holidays/2027"
+```
+
+规则：
+
+- PUT 接受 holiday-cn 原生格式 `{"days":[{"name","date","isOffDay"}]}`，`date` 必须都属于该年份，否则 400。
+- 推送/刷新成功的数据**落 SQLite 持久化**（`holiday_data` 表），重启、重新部署都不丢。
+- 日历页的节假日角标来自客户端打包的静态基线，接口推送的新年份不会出现在日历上（排班/统计不受影响）；要让日历也显示需随版本更新静态基线。
+- 查询/统计/生成排班时缺的年份会自动在线拉取（失败进 10 分钟冷却期），无需手动 refresh。
 
 ## 实用模式
 
