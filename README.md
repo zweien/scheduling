@@ -286,10 +286,43 @@ curl -X PATCH "http://localhost:3000/api/schedules/2026-03-16" \
 
 ### 查询人员
 
+返回全部值班人员，数组按平常顺序排列。`sortOrder` / `holidaySortOrder` 分别是平常顺序、节日顺序的排序值，越小越靠前；节日顺序只用于法定节日的值班日，普通周末仍走平常顺序。
+
 ```bash
 curl "http://localhost:3000/api/users" \
   -H "Authorization: Bearer <your-token>"
 ```
+
+```json
+[
+  { "id": 1, "name": "张三", "isActive": true, "sortOrder": 1, "holidaySortOrder": 3 }
+]
+```
+
+### 调整值班顺序
+
+整体覆盖平常顺序（`order: "normal"`）或节日顺序（`order: "holiday"`），需要 admin token。`userIds` 按新顺序列出**全部在职**值班员的 id：不能漏人、不能重复、不能包含已停用人员（停用人员自动排在最后）。名单与当前顺序相同时直接返回 200，不重复记日志。
+
+调序只影响之后生成的自动排班，已有排班不变。
+
+```bash
+curl -X PATCH "http://localhost:3000/api/users/order" \
+  -H "Authorization: Bearer <your-admin-token>" \
+  -H "Content-Type: application/json" \
+  -d '{"order":"holiday","userIds":[3,1,2]}'
+```
+
+返回调整后的在职名单：
+
+```json
+{ "order": "holiday", "users": [{ "id": 3, "name": "王五" }, { "id": 1, "name": "张三" }, { "id": 2, "name": "李四" }] }
+```
+
+| 状态码 | 场景 |
+|---|---|
+| `400 INVALID_INPUT` | `order` 不是 `normal` / `holiday`；`userIds` 不是数组、含非整数或重复、漏掉在职人员、包含停用人员（`message` 会点名具体人员） |
+| `403 FORBIDDEN` | token 不是 admin 角色 |
+| `404 NOT_FOUND` | `userIds` 含不存在的人员 |
 
 ### 查询领导列表
 
@@ -374,6 +407,7 @@ curl "http://localhost:3000/api/schedules/stats?year=2026" \
 
 - 「查一下本周谁值班」
 - 「把下周三的值班换成张三」
+- 「把张三调到节日顺序第一位」
 - 「统计今年每个人值班几次、节假日值班几次」
 - 「导出本月值班表」
 
@@ -388,7 +422,7 @@ cp .claude/skills/scheduling-api/assets/env.example .env
 #   SCHEDULING_BASE_URL=http://localhost:3000        # 线上：https://scheduling.idrl.top
 ```
 
-> Token 在 Web UI（登录 → Token 管理）创建。查询 / 统计 / 导出用任意 token；换班（PATCH）需 admin 角色。该 skill 仅在 Claude Code 会话中触发，`.env` 已被 gitignore，token 不入库。
+> Token 在 Web UI（登录 → Token 管理）创建。查询 / 统计 / 导出用任意 token；换班、调序（PATCH）需 admin 角色。该 skill 仅在 Claude Code 会话中触发，`.env` 已被 gitignore，token 不入库。
 
 ## 审计与导出
 

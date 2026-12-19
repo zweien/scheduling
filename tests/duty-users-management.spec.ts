@@ -29,18 +29,14 @@ function seedUsers() {
   db.prepare('DELETE FROM users').run();
   db.prepare('DELETE FROM logs').run();
 
-  db.prepare(`
-    INSERT INTO users (id, name, sort_order, is_active, organization, category, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(1, '张三', 1, 1, 'W', 'J', '一组');
-  db.prepare(`
-    INSERT INTO users (id, name, sort_order, is_active, organization, category, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(2, '李四', 2, 1, 'X', 'W', '二组');
-  db.prepare(`
-    INSERT INTO users (id, name, sort_order, is_active, organization, category, notes)
-    VALUES (?, ?, ?, ?, ?, ?, ?)
-  `).run(3, '王五', 3, 0, 'Z', 'J', '后备');
+  const insertUser = db.prepare(`
+    INSERT INTO users (id, name, sort_order, holiday_sort_order, is_active, organization, category, notes)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+  `);
+  // 节日顺序与平常顺序刻意不同：李四、张三、王五
+  insertUser.run(1, '张三', 1, 2, 1, 'W', 'J', '一组');
+  insertUser.run(2, '李四', 2, 1, 1, 'X', 'W', '二组');
+  insertUser.run(3, '王五', 3, 3, 0, 'Z', 'J', '后备');
 }
 
 async function login(page: import('@playwright/test').Page) {
@@ -49,6 +45,42 @@ async function login(page: import('@playwright/test').Page) {
   await page.getByLabel('登录密码').fill(password);
   await page.getByRole('button', { name: '登录系统' }).click();
   await page.waitForURL('**/dashboard');
+}
+
+// 两个页签都是原生 HTML5 拖拽：合成 dragstart / drop 事件比模拟鼠标拖动稳定
+async function dragOnto(page: import('@playwright/test').Page, sourceTestId: string, targetTestId: string) {
+  // 名单由 Server Action 异步加载，先等两端的卡片渲染出来
+  await expect(page.getByTestId(sourceTestId)).toBeVisible();
+  await expect(page.getByTestId(targetTestId)).toBeVisible();
+
+  await page.evaluate(([sourceId, targetId]) => {
+    const source = document.querySelector(`[data-testid="${sourceId}"]`);
+    const target = document.querySelector(`[data-testid="${targetId}"]`);
+    if (!(source instanceof HTMLElement) || !(target instanceof HTMLElement)) {
+      throw new Error(`找不到拖拽元素：${sourceId} / ${targetId}`);
+    }
+
+    const dataTransfer = new DataTransfer();
+    source.dispatchEvent(new DragEvent('dragstart', { bubbles: true, cancelable: true, dataTransfer }));
+    target.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer }));
+    source.dispatchEvent(new DragEvent('dragend', { bubbles: true, cancelable: true, dataTransfer }));
+  }, [sourceTestId, targetTestId] as const);
+}
+
+function latestReorderLog() {
+  return db.prepare(`
+    SELECT target, old_value, new_value, operator_username, source
+    FROM logs
+    WHERE action = 'reorder_users'
+    ORDER BY id DESC
+    LIMIT 1
+  `).get() as {
+    target: string;
+    old_value: string | null;
+    new_value: string | null;
+    operator_username: string | null;
+    source: string | null;
+  };
 }
 
 test.beforeEach(() => {
@@ -159,6 +191,59 @@ test('管理员筛选值班人员后会禁用排序并显示提示', async ({ pa
 
   await expect(page.getByText('请清空筛选条件后再调整顺序')).toBeVisible();
   await expect(page.getByRole('button', { name: '拖拽排序 张三' })).toHaveCount(0);
+});
+
+test('管理员拖拽平常顺序后保存，并在日志中记录前后名单', async ({ page }) => {
+  await login(page);
+  await page.goto(`${baseUrl}/dashboard/users`);
+
+  // 把李四拖到张三前面
+  await dragOnto(page, 'duty-user-card-2', 'duty-user-card-1');
+
+  await expect
+    .poll(() => db.prepare('SELECT sort_order FROM users WHERE id = 2').get())
+    .toEqual({ sort_order: 1 });
+  // 日志只记在职名单（生效的轮转顺序），不含停用的王五
+  expect(latestReorderLog()).toMatchObject({
+    target: '人员排序',
+    old_value: '张三、李四',
+    new_value: '李四、张三',
+    operator_username: username,
+    source: 'web',
+  });
+
+  await page.reload();
+  const cards = page.locator('[data-testid="duty-user-card-name"]');
+  await expect(cards).toHaveText(['李四', '张三', '王五']);
+});
+
+test('管理员拖拽节日顺序后保存，并在日志中记录前后名单', async ({ page }) => {
+  await login(page);
+  await page.goto(`${baseUrl}/dashboard/users`);
+  await page.getByRole('tab', { name: '节日顺序' }).click();
+
+  const names = page.locator('[data-testid^="duty-user-holiday-"] span.font-medium');
+  await expect(names).toHaveText(['李四', '张三', '王五']);
+
+  // 把张三拖到李四前面
+  await dragOnto(page, 'duty-user-holiday-1', 'duty-user-holiday-2');
+
+  await expect
+    .poll(() => db.prepare('SELECT holiday_sort_order FROM users WHERE id = 1').get())
+    .toEqual({ holiday_sort_order: 1 });
+  expect(latestReorderLog()).toMatchObject({
+    target: '值班员节日顺序',
+    old_value: '李四、张三',
+    new_value: '张三、李四',
+    operator_username: username,
+    source: 'web',
+  });
+  // 平常顺序不受影响
+  expect(db.prepare('SELECT sort_order FROM users WHERE id = 1').get()).toEqual({ sort_order: 1 });
+
+  await page.reload();
+  await page.getByRole('tab', { name: '节日顺序' }).click();
+  await expect(names).toHaveText(['张三', '李四', '王五']);
 });
 
 test('姓名搜索命中后会高亮匹配片段，清空后恢复普通显示', async ({ page }) => {

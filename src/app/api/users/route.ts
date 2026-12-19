@@ -14,10 +14,13 @@ export async function GET(request: NextRequest) {
         return apiError(401, 'UNAUTHORIZED', 'Invalid or disabled token');
       }
 
+      // 数组按平常顺序返回；两个排序字段越小越靠前，调用方据此还原节日顺序
       const users = getAllUsers().map(user => ({
         id: user.id,
         name: user.name,
         isActive: Boolean(user.is_active),
+        sortOrder: user.sort_order,
+        holidaySortOrder: user.holiday_sort_order ?? user.sort_order,
       }));
 
       return NextResponse.json(users);

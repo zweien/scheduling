@@ -1,5 +1,6 @@
 // src/lib/users.ts
 import db from './db';
+import { resolveDutyOrderUserIds, type DutyOrderType } from './duty-order';
 import type { DutyUserImportRow, User, UserCategory, UserOrganization } from '@/types';
 
 // 姓名/备注是短标签：每个名册读取都会整行序列化（排班读取还按值班天数逐行复制
@@ -133,6 +134,30 @@ export function reorderUsersByHolidayOrder(userIds: number[]): void {
     });
   });
   transaction();
+}
+
+/** 某条顺序当前生效的轮转顺序（仅在职值班员），供调序日志与接口返回使用 */
+export function getActiveUsersByOrder(orderType: DutyOrderType): User[] {
+  return orderType === 'holiday' ? getActiveUsersByHolidayOrder() : getActiveUsers();
+}
+
+/**
+ * 按在职名单整体覆盖某条顺序（名单须先经 validateDutyOrderUserIds 校验）。
+ * 停用人员保持原相对顺序排在所有在职人员之后；名单与当前顺序相同时不写入。
+ */
+export function applyDutyOrder(orderType: DutyOrderType, activeUserIds: number[]) {
+  const before = getActiveUsersByOrder(orderType);
+  const changed =
+    before.length !== activeUserIds.length ||
+    before.some((user, index) => user.id !== activeUserIds[index]);
+
+  if (changed) {
+    const userIds = resolveDutyOrderUserIds(orderType, getAllUsers(), activeUserIds);
+    const reorder = orderType === 'holiday' ? reorderUsersByHolidayOrder : reorderUsers;
+    reorder(userIds);
+  }
+
+  return { before, after: getActiveUsersByOrder(orderType), changed };
 }
 
 export function setUserActive(id: number, isActive: boolean): void {

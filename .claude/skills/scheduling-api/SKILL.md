@@ -1,6 +1,6 @@
 ---
 name: scheduling-api
-description: Operate the 值班排班系统 (duty-scheduling system) through its REST API — query who is on duty, swap/change a day's assignment, get duty statistics (with holiday breakdown), export the monthly roster. Use whenever the user wants to interact with the scheduling/值班/排班 system from the terminal, e.g. "查一下本周谁值班", "把下周三的值班换成张三", "统计今年每个人值班几次", "导出本月值班表", "今年节假日值班情况", or mentions scheduling.idrl.top / the scheduling repo / 值班表 / 调班 / 换班. Auth and base URL are handled by the bundled scripts/api.sh helper reading .env.
+description: Operate the 值班排班系统 (duty-scheduling system) through its REST API — query who is on duty, swap/change a day's assignment, adjust the duty rotation order (平常顺序 / 节日顺序), get duty statistics (with holiday breakdown), export the monthly roster. Use whenever the user wants to interact with the scheduling/值班/排班 system from the terminal, e.g. "查一下本周谁值班", "把下周三的值班换成张三", "把张三调到节日顺序第一位", "看一下平常顺序", "统计今年每个人值班几次", "导出本月值班表", "今年节假日值班情况", or mentions scheduling.idrl.top / the scheduling repo / 值班表 / 调班 / 换班 / 值班顺序. Auth and base URL are handled by the bundled scripts/api.sh helper reading .env.
 ---
 
 # scheduling-api — 值班系统 API 操作
@@ -21,7 +21,7 @@ SCHEDULING_BASE_URL=http://localhost:3000   # 开发；线上用 https://schedul
 
 If `.env` is missing or the token is empty, the helper prints a clear error.
 
-**Token role matters:** query/stats/export work with any token; **changing duty (`PATCH ...`) requires an admin token.** A non-admin token gets `403 FORBIDDEN`.
+**Token role matters:** query/stats/export work with any token; **changing duty or duty order (`PATCH ...`) requires an admin token.** A non-admin token gets `403 FORBIDDEN`.
 
 ## 如何调用
 
@@ -41,7 +41,7 @@ Always run from the repo root (that's where `.env` lives). Parse the trailing `H
 # 某段时间的值班（返回每天的值班人）
 bash .claude/skills/scheduling-api/scripts/api.sh GET "/api/schedules?start=2026-07-01&end=2026-07-31"
 
-# 全部值班人员
+# 全部值班人员（数组按平常顺序；sortOrder / holidaySortOrder 越小越靠前）
 bash .claude/skills/scheduling-api/scripts/api.sh GET "/api/users"
 
 # 领导值班 / 领导列表
@@ -60,6 +60,33 @@ bash .claude/skills/scheduling-api/scripts/api.sh PATCH "/api/leader-schedules/2
 ```
 
 要换班时先 `GET /api/users` 拿到 `userId`/`name` 对应关系，再 PATCH 目标日期。日期格式 `YYYY-MM-DD`。
+
+### 调整值班顺序（PATCH，需 admin token）
+
+值班员有两条各自独立轮转的顺序：
+
+- `normal` 平常顺序：平常日（含**普通周末**、调休补班日）按它逐日轮转
+- `holiday` 节日顺序：只在勾选需要值班的**法定节日**（元旦、春节、五一、国庆等放假区间）上轮转，不含普通周末
+
+一次请求整体覆盖一条顺序，`userIds` 按新顺序列出**全部在职**值班员的 id：
+
+```bash
+# 1. 查当前人员与两条顺序
+bash .claude/skills/scheduling-api/scripts/api.sh GET "/api/users" \
+  | jq '[.[] | {id, name, isActive, sortOrder, holidaySortOrder}]'
+
+# 2. 只取 isActive=true 的人员，按新顺序排列 id 后整体提交
+bash .claude/skills/scheduling-api/scripts/api.sh PATCH "/api/users/order" '{"order":"holiday","userIds":[3,1,2]}'
+```
+
+返回调整后的在职名单：`{"order":"holiday","users":[{"id":3,"name":"王五"},{"id":1,"name":"张三"},{"id":2,"name":"李四"}]}`。
+
+规则（避免排错）：
+
+- 名单必须恰好是在职值班员全体：不能漏人、不能重复、不能带已停用人员（停用人员自动排在最后）。不满足返回 `400`，`message` 会点名是谁（如 `missing: 李四(2)`、`inactive: 赵六(4)`），照着改即可；`404` 表示含不存在的人员 id。
+- 名单与当前顺序相同时直接返回 200 且不重复记日志，超时后可放心重试。
+- 调序只影响**之后生成**的自动排班，已有排班不变；接力排班从新顺序里上一位值班员的下一位继续。要改某一天的值班请用换班接口。
+- 审计日志记录调整前后的名单。
 
 ### 统计（GET，任意 token）— `/api/schedules/stats`
 
@@ -97,5 +124,6 @@ bash .claude/skills/scheduling-api/scripts/api.sh GET "/api/schedules/monthly-ma
 
 - **"谁本周值班"** → 算出本周一~周日的 `YYYY-MM-DD`，`GET /api/schedules?start=…&end=…`，按 `user.name` 汇总。
 - **"把 X 换成 Y"** → 先 `GET /api/users` 找到 Y 的 `userId`，再 `PATCH /api/schedules/<date>`；可用 `GET /api/schedules?start=<date>&end=<date>` 复核。
+- **"把 X 调到节日顺序第 N 位" / "X 和 Y 换个位置" / "看一下节日顺序"** → `GET /api/users` 取在职名单与当前顺序（节日顺序按 `holidaySortOrder` 排序）→ 本地排出新的 id 列表 → `PATCH /api/users/order`（`order` 选 `normal` 或 `holiday`）。
 - **"今年谁值班最多 / 节假日值班几次"** → `GET /api/schedules/stats?year=<年>`，看 `count` 排序与 `holidayCount`。
 - 结果是 JSON 时，用 `jq` 等工具格式化更易读（如 `… | jq .`）。

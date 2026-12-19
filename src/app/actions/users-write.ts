@@ -1,6 +1,18 @@
 'use server';
 
-import { createUser, deleteUser, deleteUsers, getUserById, reorderUsers, reorderUsersByHolidayOrder, setUserActive, updateUserProfile } from '@/lib/users';
+import {
+  createUser,
+  deleteUser,
+  deleteUsers,
+  getActiveUsers,
+  getActiveUsersByHolidayOrder,
+  getUserById,
+  reorderUsers,
+  reorderUsersByHolidayOrder,
+  setUserActive,
+  updateUserProfile,
+} from '@/lib/users';
+import { DUTY_ORDER_LOG_TARGETS, formatDutyOrderNames } from '@/lib/duty-order';
 import { requireAdmin } from '@/lib/auth';
 import { addWebLog } from '@/lib/logs';
 import { revalidatePath } from 'next/cache';
@@ -83,10 +95,12 @@ export async function removeUsers(ids: number[]) {
   return { success: true, deletedCount: users.length };
 }
 
+// 两条顺序的日志都记调整前后的在职名单（即生效的轮转顺序），与接口调序一致
 export async function updateUserOrder(userIds: number[]) {
   const account = await requireAdmin();
+  const before = getActiveUsers();
   reorderUsers(userIds);
-  await addWebLog('reorder_users', '人员排序', undefined, undefined, {
+  await addWebLog('reorder_users', DUTY_ORDER_LOG_TARGETS.normal, formatDutyOrderNames(before), formatDutyOrderNames(getActiveUsers()), {
     username: account.username,
     role: account.role,
   });
@@ -95,8 +109,9 @@ export async function updateUserOrder(userIds: number[]) {
 
 export async function updateUserHolidayOrder(userIds: number[]) {
   const account = await requireAdmin();
+  const before = getActiveUsersByHolidayOrder();
   reorderUsersByHolidayOrder(userIds);
-  await addWebLog('reorder_users', '值班员节日顺序', undefined, undefined, {
+  await addWebLog('reorder_users', DUTY_ORDER_LOG_TARGETS.holiday, formatDutyOrderNames(before), formatDutyOrderNames(getActiveUsersByHolidayOrder()), {
     username: account.username,
     role: account.role,
   });
